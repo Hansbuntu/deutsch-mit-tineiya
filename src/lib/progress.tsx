@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { allCards, cardsForTopic } from '../data/cards';
+import { A2_STEPS, FIRST_A2_LESSON, type A2LessonId, type A2Progress, type A2Skill, type A2StepResult } from '../data/a2Lessons';
+import { EMPTY_GRAMMAR_PROGRESS, GRAMMAR_REVIEW_DAYS, recordGrammarAttempt, type GrammarAttempt, type GrammarProgress } from './grammarLab';
 
 /** How far through one topic the learner is. */
 export interface TopicProgress {
@@ -49,6 +51,8 @@ interface ProgressState {
   cards: Record<string, CardProgress>;
   /** Optional so progress saved before activity tracking still loads. */
   activity?: Partial<Record<ActivityKind, ActivityRecord>>;
+  a2?: A2Progress;
+  grammar?: GrammarProgress;
 }
 
 /** Local calendar date as yyyy-mm-dd ("today" should mean the learner's today, not UTC's). */
@@ -127,6 +131,12 @@ interface ProgressContextValue {
   /** When each kind of practice was last done (empty until it has been). */
   activity: Partial<Record<ActivityKind, ActivityRecord>>;
   logActivity: (kind: ActivityKind) => void;
+  a2Progress: A2Progress;
+  openA2Step: (lesson: A2LessonId, skill: A2Skill) => void;
+  savePlanningTurn: (result: A2StepResult) => void;
+  completeA2Step: (lesson: A2LessonId, index: number, result: A2StepResult) => void;
+  grammarProgress: GrammarProgress;
+  saveGrammarAttempt: (attempt: Omit<GrammarAttempt, 'dateISO'>) => void;
   /** Put a card's record back exactly as it was (undefined = never studied) — for undo. */
   restoreRecord: (cardId: string, record: CardProgress | undefined) => void;
   /** Cards worked through in the last 7 days. */
@@ -195,6 +205,57 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       reviewQueue,
       nextReview,
       activity: state.activity ?? {},
+      a2Progress: state.a2 ?? {},
+      grammarProgress: state.grammar ?? EMPTY_GRAMMAR_PROGRESS,
+      saveGrammarAttempt: (attempt) => {
+        const dateISO = todayISO();
+        const nextReview = addDaysISO(GRAMMAR_REVIEW_DAYS);
+        setState((s) => ({
+          ...s,
+          grammar: recordGrammarAttempt(s.grammar ?? EMPTY_GRAMMAR_PROGRESS, { ...attempt, dateISO }, nextReview),
+        }));
+      },
+      openA2Step: (lesson, skill) =>
+        setState((s) => {
+          const record = s.a2?.[lesson] ?? { steps: [] };
+          if (record.opened?.includes(skill)) return s;
+          return { ...s, a2: { ...s.a2, [lesson]: { ...record, opened: [...(record.opened ?? []), skill] } } };
+        }),
+      savePlanningTurn: (result) =>
+        setState((s) => ({
+          ...s,
+          a2: {
+            ...s.a2,
+            [FIRST_A2_LESSON]: { ...(s.a2?.[FIRST_A2_LESSON] ?? { steps: [] }), planningFirstTurn: result },
+          },
+        })),
+      completeA2Step: (lesson, index, result) =>
+        setState((s) => {
+          const record = s.a2?.[lesson] ?? { steps: [] };
+          const step = A2_STEPS[index];
+          if (!step) return s;
+          const today = todayISO();
+          const completed = Array.from({ length: A2_STEPS.length }, (_, i) =>
+            i === index ? result : record.steps[i] ?? null,
+          );
+          const kind = result === 'typed-instead' ? 'writing' : step.kind;
+          return {
+            ...s,
+            a2: {
+              ...s.a2,
+              [lesson]: {
+                ...record,
+                steps: completed,
+                planningFirstTurn: step.id === 'speak' ? undefined : record.planningFirstTurn,
+                finishedISO: completed.every(Boolean) ? record.finishedISO ?? today : undefined,
+              },
+            },
+            activity: {
+              ...s.activity,
+              [kind]: { count: (s.activity?.[kind]?.count ?? 0) + 1, lastISO: today },
+            },
+          };
+        }),
       practisedThisWeek: records.filter((r) => r.lastSeenISO >= addDaysISO(-6)).length,
       restoreRecord: (cardId: string, record: CardProgress | undefined) =>
         setState((s) => {

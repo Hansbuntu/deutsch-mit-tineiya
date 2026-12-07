@@ -10,6 +10,9 @@ import { topics } from '../data/topics';
 import type { Topic } from '../data/types';
 import type { ActivityKind, ActivityRecord, CardProgress, TopicProgress } from './progress';
 import { hasSpeaking } from './speaking';
+import { A2_FOLLOW_UP, A2_LESSON_IDS, FIRST_A2_LESSON, a2LessonPath, a2Lessons, a2StepsDone, type A2Progress } from '../data/a2Lessons';
+import { articleCases } from '../data/grammarLab';
+import { dueArticleReviews, type GrammarProgress } from './grammarLab';
 
 export interface TodayPick {
   /** Stable id, so the same suggestion can be recognised across visits. */
@@ -22,6 +25,7 @@ export interface TodayPick {
   icon: UiIconName;
   minutes: number;
   score: number;
+  due?: boolean;
 }
 
 export interface RecommendInput {
@@ -32,6 +36,8 @@ export interface RecommendInput {
   continueTopicId: string;
   frequencyPractised: number;
   todayISO: string;
+  a2Progress: A2Progress;
+  grammarProgress: GrammarProgress;
 }
 
 const FREQUENCY_TOPIC = 'wortschatz-1000';
@@ -94,8 +100,65 @@ function skillTarget(kind: ActivityKind, input: RecommendInput): SkillTarget | n
 /** Every candidate for today, best first (before novelty is applied). */
 export function candidatePicks(input: RecommendInput): TodayPick[] {
   const picks: TodayPick[] = [];
+  for (const skill of dueArticleReviews(input.grammarProgress, input.todayISO)) {
+    const { name, form } = articleCases[skill];
+    picks.push({
+      id: `grammar:${skill}`,
+      title: `Review ${name}`,
+      reason: `You needed help with “${form}” in the Grammar Lab. Try it in a different sentence.`,
+      action: 'Review the article',
+      to: `/grammatik/review/${skill}`,
+      icon: 'repeat',
+      minutes: 1,
+      score: 175,
+      due: true,
+    });
+  }
   const others = topics.filter((t) => t.id !== input.continueTopicId);
   const anythingStudied = topics.some((t) => input.topicProgress(t.id).done > 0);
+  const firstLesson = input.a2Progress[FIRST_A2_LESSON];
+  const followUp = input.a2Progress[A2_FOLLOW_UP];
+  if (!a2StepsDone(firstLesson)) {
+    picks.push({
+      id: 'a2:making-plans',
+      title: a2Lessons[FIRST_A2_LESSON].title,
+      reason: 'Start your A2 path by making a plan with a friend in German.',
+      action: 'Start lesson',
+      to: a2LessonPath(FIRST_A2_LESSON),
+      icon: 'calendar',
+      minutes: 5,
+      score: 110,
+    });
+  } else if (firstLesson?.finishedISO && !a2StepsDone(followUp) && daysBetween(firstLesson.finishedISO, input.todayISO) >= 3) {
+    picks.push({
+      id: 'a2:making-plans-again',
+      title: a2Lessons[A2_FOLLOW_UP].title,
+      reason: 'Try the same skills with a different time and place.',
+      action: 'Start follow-up',
+      to: a2LessonPath(A2_FOLLOW_UP),
+      icon: 'calendar',
+      minutes: 5,
+      score: 94,
+    });
+  }
+
+  if (firstLesson?.finishedISO) {
+    for (const id of A2_LESSON_IDS) {
+      if (id === FIRST_A2_LESSON || id === A2_FOLLOW_UP || a2StepsDone(input.a2Progress[id])) continue;
+      const lesson = a2Lessons[id];
+      const fromScript = 'topicId' in lesson;
+      picks.push({
+        id: `a2:${id}`,
+        title: fromScript ? `A2 follow-up: ${lesson.title}` : lesson.title,
+        reason: lesson.goal,
+        action: 'Start lesson',
+        to: a2LessonPath(id),
+        icon: fromScript ? 'book-open' : 'calendar',
+        minutes: 5,
+        score: fromScript && input.topicProgress(lesson.topicId).done > 0 ? 81 : 67,
+      });
+    }
+  }
 
   // 1. Weak spot: the topic with the most cards answered wrong last time.
   const weakest = others
@@ -202,7 +265,7 @@ export function candidatePicks(input: RecommendInput): TodayPick[] {
     });
   }
 
-  // One suggestion per topic — its best one — so "Something else" really is something else.
+  // Keep the strongest suggestion for each topic before ranking for the visit.
   const seenTopics = new Set<string>();
   return picks
     .sort((a, b) => b.score - a.score)

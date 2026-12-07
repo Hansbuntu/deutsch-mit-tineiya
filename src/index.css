@@ -842,13 +842,6 @@ svg {
   margin-bottom: 72px;
 }
 
-.hero-copy {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 22px;
-  padding-block: 12px;
-}
 .ring {
   width: 84px;
   height: 84px;
@@ -3665,14 +3658,6 @@ svg {
   }
 }
 
-/* Home: practice shortcuts under the main buttons */
-.hero-practice {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-}
-
 @media (max-width: 720px) {
   /* Topic tiles become compact rows: icon | name + count | status, meter underneath. */
   .tile-main {
@@ -3801,13 +3786,51 @@ textarea {
 
 .hero-today {
   align-items: start;
+  gap: 16px 24px;
+  margin-bottom: 44px;
 }
 
-.hero-side {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.hero-today .hero-intro {
+  grid-column: 1 / -1;
 }
+
+.hero-today .pick-card {
+  margin-top: 0;
+}
+
+.home-study-links .btn {
+  min-height: 44px;
+  background: var(--surface);
+}
+
+.home-study-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.home-choices {
+  padding: 8px;
+}
+
+.home-choices .left-off-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.home-choices .left-off-row + .left-off-row {
+  margin-top: 4px;
+}
+
+@media (max-width: 360px) {
+  .header .day-chip {
+    display: none;
+  }
+}
+
 
 .pick-card {
   margin-top: 26px;

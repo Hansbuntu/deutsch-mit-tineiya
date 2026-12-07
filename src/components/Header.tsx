@@ -14,7 +14,9 @@ const NAV: { to: string; label: string; icon: UiIconName }[] = [
 
 function useIsActive() {
   const { pathname } = useLocation();
-  return (to: string) => (to === '/' ? pathname === '/' || pathname.startsWith('/thema') : pathname.startsWith(to));
+  return (to: string) => (
+    to === '/' ? pathname === '/' || pathname.startsWith('/thema') || /^\/(a2|grammatik)(?:\/|$)/.test(pathname) : pathname.startsWith(to)
+  );
 }
 
 /** Small count on the Review tab — how many cards are due today. */

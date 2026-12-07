@@ -5,6 +5,7 @@ import { passageForTopic } from '../data/passages';
 import { topicById } from '../data/topics';
 import { cardsForTopic } from '../data/cards';
 import { useProgress } from '../lib/progress';
+import { A2_SCRIPT_IDS, a2LessonPath, a2Lessons } from '../data/a2Lessons';
 
 // A learner reading German aloud manages roughly 120–140 words a minute.
 const READ_ALOUD_WPM = 130;
@@ -36,6 +37,7 @@ export function PassagePage() {
   const sentenceCount = cards.filter((c) => c.type === 'sentence').length;
   const words = passage.paragraphs.join(' ').split(/\s+/).filter(Boolean).length;
   const minutes = Math.max(1, Math.round(words / READ_ALOUD_WPM));
+  const followUp = A2_SCRIPT_IDS.find((id) => a2Lessons[id].topicId === topicId);
 
   return (
     <article className="reader">
@@ -68,6 +70,16 @@ export function PassagePage() {
       </div>
 
       <div className="reader-cta rise-3">
+        {followUp && (
+          <Link to={a2LessonPath(followUp)} className="cta-card">
+            <span className="cta-card-icon"><Icon name="target" /></span>
+            <div>
+              <strong>Try the A2 follow-up</strong>
+              <span>{a2Lessons[followUp].goal}</span>
+            </div>
+            <Icon name="arrow-right" />
+          </Link>
+        )}
         <Link to={`/thema/${topicId}`} className="cta-card">
           <span className="cta-card-icon">
             <Icon name="cards" />

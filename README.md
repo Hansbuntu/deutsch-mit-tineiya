@@ -18,15 +18,19 @@ and deploys to GitHub Pages on every push to `main`.
 
 | Screen | Route | What it does |
 |---|---|---|
-| Home | `/` | **Today's pick** — one recommended thing to do, chosen from your learning patterns, different each visit (see [Today's pick](#todays-pick)) — with "Where you left off" (due reviews, the topic in progress) beside it, the at-a-glance panel, "Up next" topics, the notebook banner, then every topic grouped (compact rows on phones). |
+| Home | `/` | **Today’s Pick** highlights one activity. **Continue** opens the last flashcard topic or A2 skill, and **Browse practice** takes you to the tools and topic library. |
 | Flashcard session | `/thema/:topicId` | Image-first cards (noun article badge, separable-verb prefix highlighted in the example sentence, DE + EN example, sound button). Verbs, nouns, and the core sentences with a grammar drill also get a multiple-choice drill built from the card just shown; other cards show the card alone. |
 | Full passage | `/thema/:topicId/passage` | One of the four TikTok scripts as continuous text, for reading and memorizing the way it's practiced for posting. |
 | Speaking practice | `/thema/:topicId/sprechen` | Shows an English prompt; tap the mic, say the German sentence, tap **Done**, and it's checked against the target. |
 | Review | `/wiederholen` | Spaced review of cards you've studied — missed ones first — in Flip (self-graded) or Type mode. Home shows "N cards to review today" and the tab carries a count. See [Review](#review). |
 | Practice generator | `/generieren` | Random full-sentence practice filtered by level and source, in Flip, Type or Listen (dictation) mode. `#/generieren?mode=listen` opens straight into listening — Home links to it as "Listening practice". |
+| A2 path | `/a2` | Guided listening, reading, speaking and writing in one everyday situation. Home offers the next lesson and a link back to the step you left off on. |
+| Grammar Lab | `/grammatik` | Explore masculine articles in three cases, then practise choosing and typing them. Misses or hints schedule a review in three days, picked up by Today’s Pick. Attempts and review dates are included in progress backups. |
 | Script editor | `/skript/neu`, `/skript/:topicId` | Add a new TikTok script in the app — paste the German, type the English for each sentence, optionally list words to learn — and it becomes a topic with cards, drills, the passage, speaking and listening practice. Opened from the **Add a script** tile under Your TikTok scripts; every TikTok script's topic page — the four built-in ones included — has an **Edit script** button. See [Your own scripts](#your-own-scripts). |
 | Word list | `/woerter` | Every word in the app (about 1,100, deduplicated) — search German or English, filter by der/die/das, verbs or other, sort by frequency or A–Z, tap for the example sentence, play the audio. |
 | Progress | `/fortschritt` | Quiet stats: progress through the frequency list (ring), days active, cards learned out of the total, notebook pages digitized, a per-topic progress row for every topic, and "Save all audio" for offline use. |
+
+The **A2 path** covers making plans, booking an appointment, asking for directions and exchanging a purchase. There are also four authored follow-ups for the original TikTok scripts. Open any skill directly or continue through the remaining skills. **Making plans → Speak** is a two-turn conversation with a saved checkpoint after the first turn. **New audio** and **New text** open tasks you haven’t viewed yet. Each completed skill is saved in the browser and included in progress backups. Open responses use a checklist and a model answer. Today’s Pick can suggest the alternate planning lesson after three days. The audio clips are bundled MP3s generated with [Piper’s German Thorsten voice](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/de/de_DE/thorsten/medium/MODEL_CARD).
 
 There is deliberately no streak mechanic — the app is meant to be dipped into
 casually, not a daily obligation.
@@ -352,11 +356,10 @@ learner's own data, and each carries a "why" in plain words:
 | Lock in a topic | finished, but under 60% learned | 52 |
 | Learn new words | Top 1000 list not complete | 46 |
 
-The topic in "Where you left off" is never picked, and each topic appears once
-(its best suggestion). **Something new each visit:** suggestions shown in the
-last day drop 35 points (15 within three days), and a small per-day nudge breaks
-ties, so a new visit (a new browser session) brings a different pick. Within a
-visit it stays put; **Something else** steps through the rest of the ranking.
+Today’s Pick skips the lesson already linked under Continue. Recently shown suggestions
+usually rank lower in a new browser session, and a small per-day nudge breaks ties.
+The pick stays steady during a visit while it remains relevant. Grammar reviews
+take precedence when they come due.
 History lives in `deutsch-mit-tineiya:pick-history` (localStorage) and the
 visit's pick in sessionStorage.
 

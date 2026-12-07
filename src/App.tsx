@@ -14,6 +14,8 @@ const Generator = lazy(() => import('./pages/Generator').then((m) => ({ default:
 const Review = lazy(() => import('./pages/Review').then((m) => ({ default: m.Review })));
 const Words = lazy(() => import('./pages/Words').then((m) => ({ default: m.Words })));
 const ScriptEditor = lazy(() => import('./pages/ScriptEditor').then((m) => ({ default: m.ScriptEditor })));
+const A2Path = lazy(() => import('./pages/A2Path').then((m) => ({ default: m.A2Path })));
+const GrammarLab = lazy(() => import('./pages/GrammarLab').then((m) => ({ default: m.GrammarLab })));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -34,6 +36,11 @@ function App() {
             <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
               <Routes>
                 <Route path="/" element={<Home />} />
+                <Route path="/a2" element={<A2Path />} />
+                <Route path="/a2/:lessonId" element={<A2Path />} />
+                <Route path="/grammatik" element={<GrammarLab />} />
+                <Route path="/grammatik/practice" element={<GrammarLab practice />} />
+                <Route path="/grammatik/review/:skill" element={<GrammarLab />} />
                 <Route path="/thema/:topicId" element={<Session />} />
                 <Route path="/thema/:topicId/passage" element={<PassagePage />} />
                 <Route path="/thema/:topicId/sprechen" element={<SpeakSession />} />

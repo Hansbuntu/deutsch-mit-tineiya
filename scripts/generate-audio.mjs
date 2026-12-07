@@ -15,6 +15,7 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 
 import { allCards } from '../src/data/cards.ts';
+import { a2Lessons, makingPlansReply } from '../src/data/a2Lessons.ts';
 import { speakableText, audioKeyForText } from '../src/lib/text.ts';
 import { sentenceOf } from '../src/lib/practice.ts';
 
@@ -39,6 +40,11 @@ for (const card of allCards) {
   const sentence = sentenceOf(card);
   if (sentence?.de.trim()) uniqueTexts.set(audioKeyForText(sentence.de), sentence.de.trim());
 }
+for (const lesson of Object.values(a2Lessons)) {
+  const text = lesson.listen.german;
+  uniqueTexts.set(audioKeyForText(text), text);
+}
+uniqueTexts.set(audioKeyForText(makingPlansReply.german), makingPlansReply.german);
 
 const jobs = [...uniqueTexts.entries()].filter(([key]) => !existsSync(path.join(outDir, `${key}.mp3`)));
 

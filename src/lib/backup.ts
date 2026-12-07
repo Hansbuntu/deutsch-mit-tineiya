@@ -3,10 +3,13 @@
 // small preferences, as a downloadable JSON file or a compact code to paste on
 // another device. Restoring replaces this device's progress, then reloads.
 
+import { LAST_A2_KEY } from './lastTopic';
+
 const PROGRESS_KEY = 'deutsch-mit-tineiya:progress:v1';
 const PREF_KEYS = [
   'deutsch-mit-tineiya:theme',
   'deutsch-mit-tineiya:last-topic',
+  LAST_A2_KEY,
   'deutsch-mit-tineiya:review-mode',
   'deutsch-mit-tineiya:pick-history',
   // Scripts added in the app — the backup is their only copy off this device.

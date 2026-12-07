@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { SceneIcon } from '../components/SceneIcon';
@@ -11,9 +12,9 @@ import { TodaysPick } from '../components/TodaysPick';
 import { Welcome } from '../components/HowItWorks';
 import { InstallApp } from '../components/InstallApp';
 import { HeroBackdrop } from '../components/HeroBackdrop';
-import { getLastTopicId } from '../lib/lastTopic';
-import { REVIEW_BATCH } from '../lib/review';
+import { getLastA2Activity, getLastTopicId } from '../lib/lastTopic';
 import { hasSpeaking } from '../lib/speaking';
+import { A2_LESSON_IDS, A2_STEPS, a2LessonPath, a2Lessons, a2StepsDone } from '../data/a2Lessons';
 
 function greeting(date: Date) {
   const hour = date.getHours();
@@ -93,19 +94,25 @@ function TopicTile({ topic, progress }: { topic: Topic; progress: TopicProgress 
 }
 
 export function Home() {
-  const { totalCardsSeen, frequencyListPractised, reviewQueue, topicProgress, recordFor, activity } = useProgress();
-  const dueCount = reviewQueue.length;
-  // Nothing studied yet: there's nothing to continue or count, so Home leads with how it works.
-  const isNewLearner = totalCardsSeen === 0;
+  const { totalCardsSeen, frequencyListPractised, topicProgress, recordFor, activity, a2Progress, grammarProgress } = useProgress();
+  const browseHeading = useRef<HTMLHeadingElement>(null);
 
   const lastTopic = topicById(getLastTopicId() ?? '');
   const continueTopic = lastTopic ?? topics[0];
   const notebook = topics.find((t) => t.group === 'notebook')!;
   const notebookCards = cardsForTopic(notebook.id);
   const notebookProgress = topicProgress(notebook.id);
-  const continueLabel = lastTopic ? `Continue: ${continueTopic.name}` : `Start with ${continueTopic.name}`;
-  const reviewMinutes = Math.max(1, Math.round((Math.min(dueCount, REVIEW_BATCH) * 12) / 60));
-  const continueProgress = topicProgress(continueTopic.id);
+  const lastA2 = getLastA2Activity();
+  const previousA2 = !lastTopic && A2_LESSON_IDS.find((id) => {
+    const done = a2StepsDone(a2Progress[id]);
+    return done > 0 && done < A2_STEPS.length;
+  });
+  const resumeA2 = lastA2 && (a2StepsDone(a2Progress[lastA2.id]) < A2_STEPS.length || a2Progress[lastA2.id]?.planningFirstTurn)
+    ? lastA2 : null;
+  const resumeLesson = resumeA2?.id || previousA2;
+  const resume = resumeLesson
+    ? { href: a2LessonPath(resumeLesson, resumeA2?.skill), title: a2Lessons[resumeLesson].title }
+    : lastTopic ? { href: `/thema/${lastTopic.id}`, title: lastTopic.name } : null;
 
   // Today's pick: scored from the learner's own patterns, rotated so each visit brings something new.
   const today = todayISO();
@@ -117,136 +124,49 @@ export function Home() {
       continueTopicId: continueTopic.id,
       frequencyPractised: frequencyListPractised,
       todayISO: today,
-    }),
+      a2Progress,
+      grammarProgress,
+    }).filter((pick) => !resumeLesson || pick.to !== a2LessonPath(resumeLesson)),
     today,
   );
-
-  // "Up next": unfinished topics (furthest along first), then ones not started — never the Continue topic.
-  const upNext = (() => {
-    const others = topics
-      .filter((t) => t.id !== continueTopic.id)
-      .map((topic) => ({ topic, progress: topicProgress(topic.id) }));
-    const inProgress = others
-      .filter(({ progress }) => progress.done > 0 && !progress.finished)
-      .sort((a, b) => b.progress.done / b.progress.total - a.progress.done / a.progress.total);
-    const notStarted = others.filter(({ progress }) => progress.done === 0);
-    return [...inProgress, ...notStarted].slice(0, 3);
-  })();
 
   return (
     <>
       <section className="hero hero-today">
         <HeroBackdrop />
-        <div className="hero-copy rise">
-          {/* The intro sits on a soft wash so it stays readable over any part of the waves. */}
-          <div className="hero-intro on-waves">
-            <span className="eyebrow">{greeting(new Date())}, Tineiya</span>
-            <h1 className="display">
-              Something <em>new</em> for today.
-            </h1>
-            <p className="lede">
-              Picked from how you’ve been practising — your weak spots, the skills you haven’t used lately and what you
-              haven’t tried yet.
-            </p>
-          </div>
-          <TodaysPick ranked={rankedPicks} todayISO={today} />
-          <div className="hero-practice">
-            <Link to="/generieren" className="chip-link">
-              <Icon name="sparkles" />
-              Random sentence
-            </Link>
-            <Link to="/generieren?mode=listen" className="chip-link">
-              <Icon name="volume" />
-              Listening practice
-            </Link>
-          </div>
+        <div className="hero-intro on-waves">
+          <span className="eyebrow">{greeting(new Date())}, Tineiya</span>
+          <h1 className="display">Practise German</h1>
         </div>
-
-        <div className="hero-side rise-2">
-          {isNewLearner ? (
-            // A first visit has nothing to continue: explain how it works instead, beside the pick.
-            <Welcome />
-          ) : (
-            /* Where you left off stays one tap away, beside the pick. */
-            <section className="surface left-off" aria-label="Where you left off">
-              <span className="eyebrow">Where you left off</span>
-              {dueCount > 0 && (
-                <Link to="/wiederholen" className="left-off-row left-off-review">
-                  <span className="left-off-icon">
-                    <Icon name="repeat" />
-                  </span>
-                  <span className="left-off-copy">
-                    <strong>
-                      Review {dueCount} {dueCount === 1 ? 'card' : 'cards'}
-                    </strong>
-                    <span>Missed ones first · about {reviewMinutes} min</span>
-                  </span>
-                  <Icon name="arrow-right" />
-                </Link>
-              )}
-              <Link to={`/thema/${continueTopic.id}`} className="left-off-row">
-                <span className="left-off-icon">
-                  <SceneIcon name={continueTopic.icon} />
-                </span>
-                <span className="left-off-copy">
-                  <strong>{continueLabel}</strong>
-                  <span className="left-off-meter">
-                    <span className="meter meter-sage">
-                      <span
-                        style={{
-                          width: `${continueProgress.total ? (continueProgress.done / continueProgress.total) * 100 : 0}%`,
-                        }}
-                      />
-                    </span>
-                    {continueProgress.finished ? 'Finished' : `${continueProgress.done} / ${continueProgress.total}`}
-                  </span>
-                </span>
-                <Icon name="arrow-right" />
-              </Link>
-            </section>
+        <TodaysPick ranked={rankedPicks} todayISO={today} />
+        <nav className="surface home-choices" aria-label="Other ways to practise">
+          {resume && (
+            <Link to={resume.href} className="left-off-row">
+              <span className="left-off-icon"><Icon name="arrow-right" /></span>
+              <span className="left-off-copy"><strong>Continue</strong><span>{resume.title}</span></span>
+              <Icon name="chevron-right" />
+            </Link>
           )}
-        </div>
+          <button type="button" className="left-off-row" onClick={() => {
+            browseHeading.current?.focus({ preventScroll: true });
+            browseHeading.current?.scrollIntoView({ block: 'start' });
+          }}>
+            <span className="left-off-icon"><Icon name="library" /></span>
+            <span className="left-off-copy"><strong>Browse practice</strong></span>
+            <Icon name="chevron-right" />
+          </button>
+        </nav>
       </section>
 
-      {!isNewLearner && <Welcome />}
-      {!isNewLearner && <InstallApp variant="hint" />}
-
-      {upNext.length > 0 && (
-        <section className="section rise-2" aria-labelledby="up-next-title">
-          <header className="section-head">
-            <div className="section-head-copy">
-              <h2 className="section-title" id="up-next-title">
-                Up next
-              </h2>
-              <p className="section-desc">Carry on with a topic you've started, or try a new one.</p>
-            </div>
-          </header>
-          <div className="surface topic-rows">
-            {upNext.map(({ topic, progress }) => (
-              <Link key={topic.id} to={`/thema/${topic.id}`} className="topic-row">
-                <span className="topic-row-name">
-                  <span className="topic-row-icon">
-                    <SceneIcon name={topic.icon} />
-                  </span>
-                  <span>{topic.name}</span>
-                </span>
-                <div className="meter meter-sage">
-                  <span style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
-                </div>
-                <span className="topic-row-count">
-                  {progress.done > 0 ? (
-                    <>
-                      <strong>{progress.done}</strong> / {progress.total}
-                    </>
-                  ) : (
-                    'Start'
-                  )}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      <section className="section" aria-labelledby="home-browse-title">
+        <h2 className="section-title" id="home-browse-title" ref={browseHeading} tabIndex={-1}>Browse practice</h2>
+        <div className="home-study-links">
+          <Link to="/a2" className="btn btn-ghost home-a2-link"><Icon name="book-open" /> View A2 path</Link>
+          <Link to="/grammatik" className="btn btn-ghost home-a2-link"><Icon name="target" /> Grammar Lab</Link>
+          <Link to="/generieren" className="btn btn-ghost home-a2-link"><Icon name="sparkles" /> Random sentence</Link>
+          <Link to="/generieren?mode=listen" className="btn btn-ghost home-a2-link"><Icon name="volume" /> Listening practice</Link>
+        </div>
+      </section>
 
       {TOPIC_GROUP_ORDER.map((group) => {
         const groupTopics = topics.filter((t) => t.group === group);
@@ -323,6 +243,8 @@ export function Home() {
           </section>
         );
       })}
+      <Welcome />
+      {totalCardsSeen > 0 && <InstallApp variant="hint" />}
     </>
   );
 }
