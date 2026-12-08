@@ -1,0 +1,132 @@
+.a1-overview progress {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  height: 8px;
+  margin-top: 12px;
+  accent-color: var(--sage-strong);
+}
+
+.a1-units, .a1-phrases, .a1-scores {
+  margin: 0;
+  list-style: none;
+}
+
+.a1-unit-number {
+  color: var(--sage-strong);
+}
+
+.a1-course-resource {
+  margin-top: 20px;
+}
+
+.a1-course-resource a {
+  color: var(--sage-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.a1-phrases, .a1-scores {
+  padding: 0;
+  margin-top: 14px;
+}
+
+.a1-phrases li, .a1-scores li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.a1-phrases p {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+.a1-phrases span {
+  color: var(--ink-2);
+}
+
+.a1-phrases .sound-btn {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.a1-tip {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  background: var(--sage-tint);
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+  margin-top: 18px;
+}
+
+.a1-tip svg {
+  align-self: start;
+  margin-top: 3px;
+  color: var(--sage-strong);
+}
+
+.a1-choices .option {
+  justify-content: start;
+  cursor: pointer;
+}
+
+.a1-choices .option:has(:checked) {
+  border-color: var(--sage-strong);
+  background: var(--sage-tint);
+}
+
+.a1-choices .option:has(:focus-visible) {
+  outline: 2px solid var(--sage-strong);
+  outline-offset: 2px;
+}
+
+.a1-choices input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--sage-strong);
+}
+
+.a1-choices:disabled .option {
+  cursor: default;
+}
+
+.a1-transcript, .a1-missed {
+  margin-top: 16px;
+}
+
+.a1-transcript summary, .a1-missed summary {
+  width: fit-content;
+  padding-block: 10px;
+  color: var(--sage-strong);
+  cursor: pointer;
+}
+
+.a1-transcript p {
+  color: var(--ink-2);
+}
+
+.a1-feedback-retry {
+  background: var(--bg-sunken);
+}
+
+.a1-lesson-back, .a1-checkpoint-note, .a1-scores + .a2-note {
+  margin-top: 14px;
+}
+
+.a1-missed ol {
+  display: grid;
+  gap: 14px;
+  margin-top: 8px;
+  padding-inline-start: 24px;
+}
+
+.a1-missed li p {
+  margin-block: 4px;
+}

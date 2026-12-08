@@ -4,28 +4,44 @@ import { HeroBackdrop } from '../components/HeroBackdrop';
 import { Icon } from '../components/Icon';
 import {
   articleCaseIds, articleCases, articleOptions, guidedArticles, typedArticles,
-  type ArticleCase, type GrammarExercise,
+  grammarReviewTitle, grammarSkillIds, grammarSkills, guidedWhich, isWhichSkill, typedWhich, whichExamples, whichOptions,
+  type ArticleCase, type GrammarExercise, type GrammarSkill,
 } from '../data/grammarLab';
-import { checkArticle, dueArticleReviews, GRAMMAR_REVIEW_DAYS, pickArticleReview } from '../lib/grammarLab';
+import { checkGrammarAnswer, dueGrammarReviews, GRAMMAR_REVIEW_DAYS, pickGrammarReview } from '../lib/grammarLab';
 import { todayISO, useProgress } from '../lib/progress';
+import { shuffle } from '../lib/text';
 import './GrammarLab.css';
 
-export function GrammarLab({ practice = false }: { practice?: boolean }) {
+export function GrammarLab({ practice = false, lesson = 'articles' }: { practice?: boolean; lesson?: 'articles' | 'which' }) {
   const { skill } = useParams();
   const [params] = useSearchParams();
-  const reviewSkill = articleCaseIds.find((id) => id === skill);
+  const reviewSkill = grammarSkillIds.find((id) => id === skill);
+  const which = lesson === 'which' || (reviewSkill ? isWhichSkill(reviewSkill) : false);
   const practiceCase = articleCaseIds.find((id) => id === params.get('case'));
+  const teaching = !practice && !reviewSkill;
+  const backTo = teaching ? '/' : which ? '/grammatik/which' : '/grammatik';
   return (
     <div className="grammar-lab tab-page">
       <HeroBackdrop className="tab-waves" />
       <header className="grammar-header on-waves">
-        <Link className="grammar-back" to={practice || skill ? '/grammatik' : '/'}>
-          <Icon name="arrow-left" /> {practice || skill ? 'Grammar Lab' : 'Home'}
+        <Link className="grammar-back" to={backTo}>
+          <Icon name="arrow-left" /> {teaching ? 'Home' : 'Grammar Lab'}
         </Link>
-        <h1 className="title-xl">{reviewSkill ? `Review ${articleCases[reviewSkill].name}` : 'Cases and articles'}</h1>
-        {!practice && !skill && <p className="lede">See how <span lang="de">der</span> changes when a masculine noun plays a different role.</p>}
+        <h1 className="title-xl">{reviewSkill ? grammarReviewTitle(reviewSkill) : which ? 'Which one?' : 'Cases and articles'}</h1>
+        {teaching && (which
+          ? <p className="lede">Learn how <span lang="de">welcher, welche</span> and <span lang="de">welches</span> change with the noun and its role.</p>
+          : <p className="lede">See how <span lang="de">der</span> changes when a masculine noun plays a different role.</p>)}
       </header>
-      {reviewSkill ? <ArticleReview key={reviewSkill} skill={reviewSkill} /> : practice ? <ArticlePractice key={practiceCase ?? 'all'} skill={practiceCase} /> : <CaseLesson />}
+      {teaching && (
+        <nav className="grammar-navigation" aria-label="Grammar Lab lessons">
+          <Link to="/grammatik" aria-current={which ? undefined : 'page'} className="btn btn-ghost">Cases and articles</Link>
+          <Link to="/grammatik/which" aria-current={which ? 'page' : undefined} className="btn btn-ghost">Which one?</Link>
+        </nav>
+      )}
+      {reviewSkill ? <GrammarReview key={reviewSkill} skill={reviewSkill} backTo={backTo} /> : practice
+        ? <GrammarPractice key={which ? 'which' : practiceCase ?? 'articles'} skill={which ? undefined : practiceCase} which={which} backTo={backTo} />
+        : which ? <WhichLesson /> : <CaseLesson />}
+      {teaching && <GrammarReviews which={which} />}
     </div>
   );
 }
@@ -34,53 +50,97 @@ function CaseLesson() {
   const [skill, setSkill] = useState<ArticleCase>('nominative');
   const [phrase, setPhrase] = useState(0);
   const example = articleCases[skill];
-  const { grammarProgress } = useProgress();
-  const due = dueArticleReviews(grammarProgress, todayISO());
-  const hasScheduled = Object.keys(grammarProgress.due).length > 0;
 
   return (
-    <>
-      <section className="surface grammar-panel" aria-labelledby="grammar-example-title">
-        <h2 className="section-title" id="grammar-example-title">See the case in a sentence</h2>
-        <div className="grammar-selections" role="group" aria-label="Case">
-          {articleCaseIds.map((id) => (
-            <button key={id} className="grammar-choice" type="button" aria-pressed={skill === id} onClick={() => {
-              setSkill(id);
-              setPhrase(id === 'nominative' ? 0 : 2);
-            }}>
-              <span lang="de">{articleCases[id].name}</span>
-              <strong lang="de">{articleCases[id].form}</strong>
-            </button>
-          ))}
+    <section className="surface grammar-panel" aria-labelledby="grammar-example-title">
+      <h2 className="section-title" id="grammar-example-title">See the case in a sentence</h2>
+      <div className="grammar-selections" role="group" aria-label="Case">
+        {articleCaseIds.map((id) => (
+          <button key={id} className="grammar-choice" type="button" aria-pressed={skill === id} onClick={() => {
+            setSkill(id);
+            setPhrase(id === 'nominative' ? 0 : 2);
+          }}>
+            <span lang="de">{articleCases[id].name}</span>
+            <strong lang="de">{articleCases[id].form}</strong>
+          </button>
+        ))}
+      </div>
+      <p className="grammar-note">Tap a phrase to see its role.</p>
+      <div className="grammar-phrases" role="group" aria-label="Sentence phrases" lang="de">
+        {example.example.map((part, index) => (
+          <button className="grammar-choice" type="button" aria-pressed={index === phrase} key={part} onClick={() => setPhrase(index)}>
+            {part}
+          </button>
+        ))}
+      </div>
+      <div className="grammar-role" role="status">
+        <strong>{example.roles[phrase]}</strong>
+      </div>
+      <p className="grammar-rule"><strong lang="de">{example.question}</strong> {example.rule}</p>
+      <Link to="/grammatik/practice" className="btn btn-primary grammar-start">Practise articles <Icon name="arrow-right" /></Link>
+    </section>
+  );
+}
+
+function WhichLesson() {
+  const [selected, setSelected] = useState(0);
+  const busExamples = whichExamples.slice(0, 3);
+  return (
+    <section className="surface grammar-panel" aria-labelledby="which-example-title">
+      <h2 className="section-title" id="which-example-title"><span lang="de">Der Bus</span> in three cases</h2>
+      <div className="grammar-selections" role="group" aria-label="Bus examples by case">
+        {articleCaseIds.map((id, i) => (
+          <button type="button" className="grammar-choice" key={id} aria-pressed={selected === i} onClick={() => setSelected(i)}>
+            <span lang="de">{articleCases[id].name}</span>
+            <strong lang="de">{busExamples[i].form.toLowerCase()}</strong>
+          </button>
+        ))}
+      </div>
+      <div role="status">
+        <WhichExample example={busExamples[selected]} />
+      </div>
+      <h3 className="grammar-other-title">A jacket and a book</h3>
+      <div className="grammar-other-examples">
+        {whichExamples.slice(3).map((example) => <WhichExample key={example.form} example={example} />)}
+      </div>
+      <p className="grammar-note"><span lang="de">Welche</span> also works with plural subjects and direct objects, as in <span lang="de">Welche Schuhe passen dir?</span></p>
+      <Link to="/grammatik/which/practice" className="btn btn-primary grammar-start">Practise the endings <Icon name="arrow-right" /></Link>
+    </section>
+  );
+}
+
+function WhichExample({ example }: { example: (typeof whichExamples)[number] }) {
+  return (
+    <div className="grammar-which-example">
+      <p className="grammar-note">{example.label}</p>
+      <p className="grammar-which-sentence" lang="de">{example.before}<strong>{example.form}</strong> {example.after}</p>
+      <p className="grammar-note">{example.english}</p>
+      <p className="grammar-rule">{example.reason}</p>
+    </div>
+  );
+}
+
+function GrammarReviews({ which }: { which: boolean }) {
+  const { grammarProgress } = useProgress();
+  const due = dueGrammarReviews(grammarProgress, todayISO());
+  const scheduled = grammarSkillIds.filter((id) => isWhichSkill(id) === which && grammarProgress.due[id]);
+  if (scheduled.length === 0) return null;
+  return (
+    <section className="surface grammar-panel grammar-reviews" aria-labelledby="grammar-review-title">
+      <h2 className="section-title" id="grammar-review-title">{which ? 'Question word reviews' : 'Article reviews'}</h2>
+      {scheduled.map((id) => (
+        <div className="grammar-review-row" key={id}>
+          <span><strong>{grammarSkills[id].name} · <span lang="de">{grammarSkills[id].form}</span></strong>
+            {!due.includes(id) && <span className="grammar-note"> · Due {formatReviewDate(grammarProgress.due[id]!)}</span>}
+          </span>
+          {due.includes(id) && (
+            <Link className="btn btn-ghost" to={`/grammatik/review/${id}`} aria-label={`Start review of ${grammarSkills[id].form}`}>
+              Start review <Icon name="arrow-right" />
+            </Link>
+          )}
         </div>
-        <p className="grammar-note">Tap a phrase to see its role.</p>
-        <div className="grammar-phrases" role="group" aria-label="Sentence phrases" lang="de">
-          {example.example.map((part, index) => (
-            <button className="grammar-choice" type="button" aria-pressed={index === phrase} key={part} onClick={() => setPhrase(index)}>
-              {part}
-            </button>
-          ))}
-        </div>
-        <div className="grammar-role" role="status">
-          <strong>{example.roles[phrase]}</strong>
-        </div>
-        <p className="grammar-rule"><strong lang="de">{example.question}</strong> {example.rule}</p>
-        <Link to="/grammatik/practice" className="btn btn-primary grammar-start">Practise articles <Icon name="arrow-right" /></Link>
-      </section>
-      {hasScheduled && (
-        <section className="surface grammar-panel grammar-reviews" aria-labelledby="grammar-review-title">
-          <h2 className="section-title" id="grammar-review-title">Article reviews</h2>
-          {articleCaseIds.filter((id) => grammarProgress.due[id]).map((id) => (
-            <div className="grammar-review-row" key={id}>
-              <span><strong lang="de">{articleCases[id].name} · {articleCases[id].form}</strong>
-                {!due.includes(id) && <span className="grammar-note"> · Due {formatReviewDate(grammarProgress.due[id]!)}</span>}
-              </span>
-              {due.includes(id) && <Link className="btn btn-ghost" to={`/grammatik/review/${id}`}>Start review <Icon name="arrow-right" /></Link>}
-            </div>
-          ))}
-        </section>
-      )}
-    </>
+      ))}
+    </section>
   );
 }
 
@@ -88,26 +148,26 @@ function formatReviewDate(iso: string) {
   return new Date(`${iso}T12:00:00`).toLocaleDateString('en', { month: 'short', day: 'numeric' });
 }
 
-const practiceExercises = [...guidedArticles, ...typedArticles];
-
-function ArticlePractice({ skill }: { skill?: ArticleCase }) {
+function GrammarPractice({ skill, which, backTo }: { skill?: ArticleCase; which: boolean; backTo: string }) {
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
   const { grammarProgress } = useProgress();
-  const exercises = skill ? practiceExercises.filter((item) => item.skill === skill) : practiceExercises;
-  const guidedCount = skill ? 1 : guidedArticles.length;
+  const guided = which ? guidedWhich : skill ? guidedArticles.filter((item) => item.skill === skill) : guidedArticles;
+  const typed = which ? typedWhich : skill ? typedArticles.filter((item) => item.skill === skill) : typedArticles;
+  const exercises = [...guided, ...typed];
+  const guidedCount = guided.length;
   const exercise = exercises[index];
 
   if (!exercise) {
     const independent = results.filter(Boolean).length;
-    const scheduled = articleCaseIds.filter((skill) => grammarProgress.due[skill]);
+    const hasReview = exercises.some((item) => grammarProgress.due[item.skill]);
     return (
       <section className="surface grammar-panel">
         <h2 className="section-title">Practice complete</h2>
-        <p>{independent} of {exercises.length - guidedCount} typed articles correct on the first try without hints.</p>
-        {scheduled.length > 0 && <p className="grammar-note">Your scheduled reviews are in the Grammar Lab. Today’s Pick can bring them back when they’re due.</p>}
+        <p>{independent} of {typed.length} typed answers correct on the first try without hints.</p>
+        {hasReview && <p className="grammar-note">Today’s Pick can bring back your scheduled reviews when they’re due.</p>}
         <div className="grammar-actions">
-          <Link to="/grammatik" className="btn btn-primary">Back to Grammar Lab</Link>
+          <Link to={backTo} className="btn btn-primary">Back to Grammar Lab</Link>
           <Link to="/" className="btn btn-ghost">Home</Link>
         </div>
       </section>
@@ -115,7 +175,7 @@ function ArticlePractice({ skill }: { skill?: ArticleCase }) {
   }
 
   return (
-    <ArticleQuestion
+    <GrammarQuestion
       key={exercise.id}
       exercise={exercise}
       mode={index < guidedCount ? 'guided' : 'typed'}
@@ -128,32 +188,32 @@ function ArticlePractice({ skill }: { skill?: ArticleCase }) {
   );
 }
 
-function ArticleReview({ skill }: { skill: ArticleCase }) {
+function GrammarReview({ skill, backTo }: { skill: GrammarSkill; backTo: string }) {
   const { grammarProgress } = useProgress();
-  const [review] = useState(() => dueArticleReviews(grammarProgress, todayISO()).includes(skill)
-    ? pickArticleReview(grammarProgress, skill)
+  const [review] = useState(() => dueGrammarReviews(grammarProgress, todayISO()).includes(skill)
+    ? pickGrammarReview(grammarProgress, skill)
     : null);
   const [result, setResult] = useState<boolean | null>(null);
 
   if (review && result === null) {
-    return <ArticleQuestion exercise={review.exercise} mode="review" progressLabel={review.fresh ? 'New sentence' : 'Article review'} onContinue={setResult} />;
+    return <GrammarQuestion exercise={review.exercise} mode="review" progressLabel={review.fresh ? 'New sentence' : 'Grammar review'} onContinue={setResult} />;
   }
   const due = grammarProgress.due[skill];
   return (
     <section className="surface grammar-panel">
       <h2 className="section-title">{result === null ? 'No review due yet' : 'Review complete'}</h2>
-      {result === true && <p>You used the right article on your first try without a hint.</p>}
-      {result === false && <p>This article will come back in {GRAMMAR_REVIEW_DAYS} days.</p>}
+      {result === true && <p>You used the right form on your first try without a hint.</p>}
+      {result === false && <p>This form will come back in {GRAMMAR_REVIEW_DAYS} days.</p>}
       {result === null && due && <p>Your review is scheduled for {formatReviewDate(due)}.</p>}
       <div className="grammar-actions">
-        <Link className="btn btn-primary" to="/grammatik">Back to Grammar Lab</Link>
+        <Link className="btn btn-primary" to={backTo}>Back to Grammar Lab</Link>
         <Link className="btn btn-ghost" to="/">Home</Link>
       </div>
     </section>
   );
 }
 
-function ArticleQuestion({ exercise, mode, progressLabel, onContinue }: {
+function GrammarQuestion({ exercise, mode, progressLabel, onContinue }: {
   exercise: GrammarExercise;
   mode: 'guided' | 'typed' | 'review';
   progressLabel: string;
@@ -170,8 +230,10 @@ function ArticleQuestion({ exercise, mode, progressLabel, onContinue }: {
   const firstOption = useRef<HTMLButtonElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const focusOnRetry = useRef(false);
-  const article = articleCases[exercise.skill].form;
+  const form = grammarSkills[exercise.skill].form;
+  const which = isWhichSkill(exercise.skill);
   const guided = mode === 'guided';
+  const [options] = useState(() => shuffle([...(which ? whichOptions : articleOptions)]));
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -188,7 +250,7 @@ function ArticleQuestion({ exercise, mode, progressLabel, onContinue }: {
 
   function check() {
     if (checked !== null || !answer.trim()) return;
-    const correct = checkArticle(exercise.skill, answer);
+    const correct = checkGrammarAnswer(exercise.skill, answer);
     saveGrammarAttempt({ exerciseId: exercise.id, skill: exercise.skill, answer: answer.trim(), correct, usedHint, firstTry, mode });
     setChecked(correct);
   }
@@ -216,15 +278,15 @@ function ArticleQuestion({ exercise, mode, progressLabel, onContinue }: {
     controls = (
       <form onSubmit={(event) => { event.preventDefault(); check(); }}>
         {guided ? (
-          <div className="grammar-selections" role="group" aria-label="Articles" lang="de">
-            {articleOptions.map((option, i) => (
+          <div className="grammar-selections" role="group" aria-label={which ? 'Question word endings' : 'Articles'} lang="de">
+            {options.map((option, i) => (
               <button className="grammar-choice" type="button" key={option} ref={i === 0 ? firstOption : undefined}
                 aria-pressed={answer === option} onClick={() => setAnswer(option)}>{option}</button>
             ))}
           </div>
         ) : (
           <label className="grammar-input">
-            Your article
+            {which ? 'Your answer' : 'Your article'}
             <input type="text" ref={firstInput} className="field-input" lang="de" autoComplete="off" spellCheck={false}
               maxLength={32} autoCapitalize="none" value={answer} onChange={(event) => setAnswer(event.currentTarget.value)} />
           </label>
@@ -242,17 +304,19 @@ function ArticleQuestion({ exercise, mode, progressLabel, onContinue }: {
   return (
     <section className="surface grammar-panel" aria-labelledby="grammar-question">
       <p className="grammar-note">{progressLabel}</p>
-      <h2 className="section-title" id="grammar-question" tabIndex={-1} ref={heading}>{guided ? 'Choose the article' : 'Type the missing article'}</h2>
+      <h2 className="section-title" id="grammar-question" tabIndex={-1} ref={heading}>
+        {which ? (guided ? 'Choose the right form' : 'Type the question word') : (guided ? 'Choose the article' : 'Type the missing article')}
+      </h2>
       <p className="grammar-sentence" lang="de">
-        {exercise.before}{exercise.before && ' '}<strong>{checked !== null ? (exercise.before ? article : article[0].toUpperCase() + article.slice(1)) : '___'}</strong> {exercise.after}
+        {exercise.before}{exercise.before && ' '}<strong>{checked !== null ? (exercise.before ? form : form[0].toUpperCase() + form.slice(1)) : '___'}</strong> {exercise.after}
       </p>
       <p className="grammar-note">{exercise.english}</p>
       {checked !== null && (
         <div ref={feedback} tabIndex={-1} className="grammar-feedback" data-correct={checked}>
-          <strong>{checked ? 'Correct' : 'Try a different article'}</strong>
-          {!checked && <p>You answered <strong lang="de">{answer.trim()}</strong>. Use <strong lang="de">{article}</strong> here.</p>}
+          <strong>{checked ? 'Correct' : which ? 'Try a different ending' : 'Try a different article'}</strong>
+          {!checked && <p>You answered <strong lang="de">{answer.trim()}</strong>. Use <strong lang="de">{form}</strong> here.</p>}
           <p>{exercise.explanation}</p>
-          {!checked && <p lang="de">{articleCases[exercise.skill].extra}</p>}
+          {!checked && <p lang="de">{grammarSkills[exercise.skill].extra}</p>}
         </div>
       )}
       {controls}

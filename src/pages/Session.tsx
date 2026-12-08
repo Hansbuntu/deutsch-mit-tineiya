@@ -7,6 +7,7 @@ import { topics, topicById, TOPIC_GROUP_LABELS } from '../data/topics';
 import { cardsForTopic } from '../data/cards';
 import { passageForTopic } from '../data/passages';
 import { useProgress } from '../lib/progress';
+import { practisedOn } from '../lib/cardProgress';
 import { generateDrillForCard } from '../lib/drills';
 import { shuffle } from '../lib/text';
 import { shouldIgnoreShortcut } from '../lib/keys';
@@ -30,12 +31,16 @@ const HIDE_FOR_DRILL: Record<DrillKind, FlashcardHide> = {
 export function Session() {
   const { topicId = '' } = useParams();
   const topic = topicById(topicId);
-  const { markSeen, markAnswer, notebookPagesDigitized, recordFor, topicProgress, logActivity } = useProgress();
+  const { markSeen, markPractice, markAnswer, notebookPagesDigitized, recordFor, topicProgress, logActivity } = useProgress();
 
-  // Shuffled, but cards not done yet come first — reopening a topic carries on where you stopped.
+  // Unseen, then seen without an attempt, then already practised.
   const deckFor = (id: string) => {
     const deck = shuffle(cardsForTopic(id));
-    return [...deck.filter((c) => !recordFor(c.id)), ...deck.filter((c) => recordFor(c.id))];
+    const priority = (id: string) => {
+      const record = recordFor(id);
+      return !record ? 0 : practisedOn(record) ? 2 : 1;
+    };
+    return deck.sort((a, b) => priority(a.id) - priority(b.id));
   };
 
   const [cards, setCards] = useState(() => deckFor(topicId));
@@ -55,17 +60,13 @@ export function Session() {
   const currentCard = cards[index];
   // Whether the drill for the current card has been answered (its answer stays hidden on the card until then).
   const [answered, setAnswered] = useState(false);
-  useEffect(() => setAnswered(false), [currentCard?.id]);
-
-  // Moving past the first card counts as a flashcard session (opening a topic alone doesn't).
-  const loggedSession = useRef(false);
+  const [studying, setStudying] = useState(false);
+  const [usedStudy, setUsedStudy] = useState(false);
   useEffect(() => {
-    if (index > 0 && !loggedSession.current) {
-      loggedSession.current = true;
-      logActivity('flashcards');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index]);
+    setAnswered(false);
+    setStudying(false);
+    setUsedStudy(false);
+  }, [currentCard?.id]);
 
   useEffect(() => {
     if (currentCard) markSeen(currentCard.id);
@@ -92,6 +93,8 @@ export function Session() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [currentCard?.id],
   );
+  const showDrill = !!drill && !studying;
+  const prefixDrill = drill?.kind === 'separable-position';
 
   if (!topic || cards.length === 0) {
     return (
@@ -127,16 +130,11 @@ export function Session() {
           <h1 className="title-xl">{topic.name}</h1>
           <p className="muted">
             {cards.length} cards{topic.tagline ? ` · ${topic.tagline}` : ''}
-            {progress.finished ? (
-              <span className="head-status is-finished">
-                <Icon name="check" />
-                Finished · {progress.learned} learned
-              </span>
-            ) : progress.done > 0 ? (
+            {progress.seen > 0 && (
               <span className="head-status">
-                {progress.done} of {progress.total} done{progress.learned > 0 ? ` · ${progress.learned} learned` : ''}
+                {progress.seen} of {progress.total} seen · {progress.practised} practised
               </span>
-            ) : null}
+            )}
           </p>
         </div>
         {(passage || hasSpeakingPractice) && (
@@ -185,9 +183,7 @@ export function Session() {
           </div>
           <h2 className="title-lg">Schön gemacht!</h2>
           <p>
-            {topic.name} is finished — you’ve worked through all {cards.length} cards
-            {progress.learned > 0 ? ` and learned ${progress.learned}` : ''}. Go again to lock them in: drill answers
-            you get right twice count as learned.
+            You’ve reached the end of this deck. You’ve seen {progress.seen} of {progress.total} cards and practised {progress.practised}.
           </p>
           <div className="done-actions">
             <button type="button" className="btn" onClick={restart}>
@@ -201,7 +197,7 @@ export function Session() {
           </div>
         </div>
       ) : (
-        <div className={`session-grid${drill ? ' has-drill' : ''}`}>
+        <div className={`session-grid${showDrill ? ' has-drill' : ''}`}>
           <div className="session-main">
             <div className="session-progress">
               <div className="meter meter-sage">
@@ -212,11 +208,24 @@ export function Session() {
               </span>
             </div>
 
-            <Flashcard
-              key={currentCard.id}
-              card={currentCard}
-              hide={drill && !answered ? HIDE_FOR_DRILL[drill.kind] : undefined}
-            />
+            {(!prefixDrill || studying) && (
+              <Flashcard
+                key={currentCard.id}
+                card={currentCard}
+                hide={drill && showDrill && !answered ? HIDE_FOR_DRILL[drill.kind] : undefined}
+              />
+            )}
+            {drill && (!answered || prefixDrill) && (
+              <div className="session-study-action">
+                <button type="button" className={studying ? 'btn btn-primary' : 'btn btn-ghost'} onClick={() => {
+                  setStudying(!studying);
+                  setUsedStudy(true);
+                  setAnswered(false);
+                }}>
+                  {studying ? 'Try the question' : 'Study this card'}
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="card-actions">
@@ -246,17 +255,21 @@ export function Session() {
           </div>
 
           <aside className="session-drill">
-            {drill ? (
+            {drill && showDrill ? (
               <DrillPanel
                 key={drill.id}
                 drill={drill}
-                onAnswer={(correct) => {
-                  markAnswer(currentCard.id, correct);
-                  logActivity('flashcards');
+                onAnswer={(correct, firstTry) => {
+                  if (firstTry) {
+                    if (usedStudy) markPractice(currentCard.id);
+                    else markAnswer(currentCard.id, correct);
+                    logActivity('flashcards');
+                  }
                   setAnswered(true);
                 }}
+                onRetry={() => setAnswered(false)}
               />
-            ) : (
+            ) : !drill && (
               <div className="panel panel-quiet rise-2">
                 <span className="panel-quiet-icon">
                   <Icon name="lightbulb" />

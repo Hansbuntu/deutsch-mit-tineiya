@@ -11,8 +11,10 @@ import type { Topic } from '../data/types';
 import type { ActivityKind, ActivityRecord, CardProgress, TopicProgress } from './progress';
 import { hasSpeaking } from './speaking';
 import { A2_FOLLOW_UP, A2_LESSON_IDS, FIRST_A2_LESSON, a2LessonPath, a2Lessons, a2StepsDone, type A2Progress } from '../data/a2Lessons';
-import { articleCases } from '../data/grammarLab';
-import { dueArticleReviews, type GrammarProgress } from './grammarLab';
+import { grammarReviewTitle, grammarSkills, isWhichSkill } from '../data/grammarLab';
+import { dueGrammarReviews, type GrammarProgress } from './grammarLab';
+import { practisedOn } from './cardProgress';
+import { REVIEW_BATCH } from './review';
 
 export interface TodayPick {
   /** Stable id, so the same suggestion can be recognised across visits. */
@@ -38,6 +40,7 @@ export interface RecommendInput {
   todayISO: string;
   a2Progress: A2Progress;
   grammarProgress: GrammarProgress;
+  reviewQueue: string[];
 }
 
 const FREQUENCY_TOPIC = 'wortschatz-1000';
@@ -63,7 +66,7 @@ type SkillTarget = Pick<TodayPick, 'title' | 'to' | 'icon' | 'minutes'>;
 /** Where a neglected skill is best practised right now. */
 function skillTarget(kind: ActivityKind, input: RecommendInput): SkillTarget | null {
   const tiktok = topics.filter((t) => t.group === 'tiktok');
-  const started = (t: Topic) => input.topicProgress(t.id).done > 0;
+  const started = (t: Topic) => input.topicProgress(t.id).practised > 0;
   switch (kind) {
     case 'speaking': {
       const continueTopic = topics.find((t) => t.id === input.continueTopicId);
@@ -100,13 +103,13 @@ function skillTarget(kind: ActivityKind, input: RecommendInput): SkillTarget | n
 /** Every candidate for today, best first (before novelty is applied). */
 export function candidatePicks(input: RecommendInput): TodayPick[] {
   const picks: TodayPick[] = [];
-  for (const skill of dueArticleReviews(input.grammarProgress, input.todayISO)) {
-    const { name, form } = articleCases[skill];
+  for (const skill of dueGrammarReviews(input.grammarProgress, input.todayISO)) {
+    const { form } = grammarSkills[skill];
     picks.push({
       id: `grammar:${skill}`,
-      title: `Review ${name}`,
+      title: grammarReviewTitle(skill),
       reason: `You needed help with “${form}” in the Grammar Lab. Try it in a different sentence.`,
-      action: 'Review the article',
+      action: isWhichSkill(skill) ? 'Review the form' : 'Review the article',
       to: `/grammatik/review/${skill}`,
       icon: 'repeat',
       minutes: 1,
@@ -114,8 +117,25 @@ export function candidatePicks(input: RecommendInput): TodayPick[] {
       due: true,
     });
   }
+  const duePractice = input.reviewQueue.filter((id) => {
+    const record = input.recordFor(id);
+    return record && practisedOn(record);
+  }).length;
+  if (duePractice > 0) {
+    picks.push({
+      id: 'card-review',
+      title: 'Review what you practised',
+      reason: `${duePractice} ${duePractice === 1 ? 'card is' : 'cards are'} ready for another recall attempt.`,
+      action: 'Review cards',
+      to: '/wiederholen',
+      icon: 'repeat',
+      minutes: Math.max(1, Math.round(Math.min(duePractice, REVIEW_BATCH) / 4)),
+      score: 145,
+      due: true,
+    });
+  }
   const others = topics.filter((t) => t.id !== input.continueTopicId);
-  const anythingStudied = topics.some((t) => input.topicProgress(t.id).done > 0);
+  const anythingStudied = topics.some((t) => input.topicProgress(t.id).practised > 0);
   const firstLesson = input.a2Progress[FIRST_A2_LESSON];
   const followUp = input.a2Progress[A2_FOLLOW_UP];
   if (!a2StepsDone(firstLesson)) {
@@ -155,7 +175,7 @@ export function candidatePicks(input: RecommendInput): TodayPick[] {
         to: a2LessonPath(id),
         icon: fromScript ? 'book-open' : 'calendar',
         minutes: 5,
-        score: fromScript && input.topicProgress(lesson.topicId).done > 0 ? 81 : 67,
+        score: fromScript && input.topicProgress(lesson.topicId).practised > 0 ? 81 : 67,
       });
     }
   }
@@ -200,32 +220,32 @@ export function candidatePicks(input: RecommendInput): TodayPick[] {
     });
   }
 
-  // 3. Almost there: a topic at least half done.
+  // 3. A topic with substantial practice and a few cards still unseen.
   for (const topic of others) {
     const p = input.topicProgress(topic.id);
-    if (p.finished || p.total === 0 || p.done / p.total < 0.5) continue;
-    const left = p.total - p.done;
+    const left = p.total - p.seen;
+    if (!left || p.practised / p.total < 0.5) continue;
     picks.push({
       id: `finish:${topic.id}`,
-      title: `Finish ${topic.name}`,
-      reason: `Only ${left} ${left === 1 ? 'card' : 'cards'} left — you're ${Math.round((p.done / p.total) * 100)}% through.`,
-      action: 'Finish it',
+      title: `Continue ${topic.name}`,
+      reason: `You’ve practised ${p.practised} cards here. ${left} ${left === 1 ? 'card is' : 'cards are'} still unseen.`,
+      action: 'Continue',
       to: `/thema/${topic.id}`,
       icon: 'trophy',
       minutes: Math.max(2, Math.round(left / 3)),
-      score: 60 + 25 * (p.done / p.total),
+      score: 60 + 25 * (p.practised / p.total),
     });
   }
 
-  // 4. Seen it all, learned little: go round once more.
+  // 4. A fully viewed topic with most of its cards still unattempted.
   for (const topic of others) {
     const p = input.topicProgress(topic.id);
-    if (!p.finished || p.learned / p.total >= 0.6) continue;
+    if (p.total === 0 || p.seen !== p.total || p.practised / p.total >= 0.6) continue;
     picks.push({
       id: `lock:${topic.id}`,
-      title: `Lock in ${topic.name}`,
-      reason: `You've been through every card, but only ${p.learned} of ${p.total} are learned yet. One more round of drills locks them in.`,
-      action: 'Go again',
+      title: `Practise ${topic.name}`,
+      reason: `You’ve seen all ${p.total} cards and practised ${p.practised}. Try the questions on the remaining cards.`,
+      action: 'Practise',
       to: `/thema/${topic.id}`,
       icon: 'repeat',
       minutes: 6,
@@ -235,7 +255,7 @@ export function candidatePicks(input: RecommendInput): TodayPick[] {
 
   // 5. Something new: topics never opened, in course order.
   others
-    .filter((t) => t.id !== FREQUENCY_TOPIC && input.topicProgress(t.id).done === 0)
+    .filter((t) => t.id !== FREQUENCY_TOPIC && input.topicProgress(t.id).seen === 0)
     .slice(0, 3)
     .forEach((topic, i) => {
       const cards = input.topicProgress(topic.id).total;
@@ -255,9 +275,9 @@ export function candidatePicks(input: RecommendInput): TodayPick[] {
   if (input.continueTopicId !== FREQUENCY_TOPIC && input.frequencyPractised < FREQUENCY_TARGET && anythingStudied) {
     picks.push({
       id: 'words',
-      title: 'Learn new everyday words',
-      reason: `${(FREQUENCY_TARGET - input.frequencyPractised).toLocaleString('en')} of the 1,000 most common German words are still new to you.`,
-      action: 'Learn words',
+      title: 'Practise everyday words',
+      reason: `${(FREQUENCY_TARGET - input.frequencyPractised).toLocaleString('en')} of the 1,000 common words still have no practice attempt.`,
+      action: 'Practise words',
       to: `/thema/${FREQUENCY_TOPIC}`,
       icon: 'library',
       minutes: 5,

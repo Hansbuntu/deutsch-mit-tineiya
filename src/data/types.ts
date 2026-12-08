@@ -173,6 +173,7 @@ export interface Drill {
   promptParts: [string, string];
   options: DrillOption[];
   correctOptionId: string;
+  cue?: string;
   note?: string;
 }
 

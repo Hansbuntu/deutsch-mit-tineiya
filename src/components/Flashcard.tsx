@@ -28,7 +28,7 @@ function HighlightedSentence({ text, highlight }: { text: string; highlight?: st
  * What the card keeps back while the drill beside it is unanswered:
  * - 'meaning': the English meaning (meaning drill)
  * - 'article': the article — and the example, which would give it away too (article drill)
- * - 'example': the German example sentence, the drill's own sentence (conjugation, separable prefix)
+ * - 'example': the German example sentence, the drill's own sentence (conjugation)
  * - 'sentence': the German sentence itself, which is the answer (word-order drill)
  */
 export type FlashcardHide = 'meaning' | 'article' | 'example' | 'sentence';

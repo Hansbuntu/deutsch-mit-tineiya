@@ -130,7 +130,7 @@ export function ProgressBackup() {
           <div className="backup-confirm" role="alertdialog" aria-label="Replace progress?">
             <p>
               <strong>Backup from {formatDate(summary.exportedAt)}</strong> — {summary.cardsPractised} cards practised,{' '}
-              {summary.cardsLearned} learned, {summary.daysActive} days active.
+              {summary.cardsReviewed} recalled in review, {summary.daysActive} days active.
             </p>
             <p>Restoring replaces the progress on this device with this backup.</p>
             <div className="backup-actions">

@@ -197,14 +197,14 @@ export function Review() {
   const grade = (correct: boolean) => {
     if (!id) return;
     if (!isSecondPass) {
-      markAnswer(id, correct);
+      markAnswer(id, correct, 'review');
       logActivity('review');
       setTally((t) => (correct ? { ...t, right: t.right + 1 } : { ...t, missed: t.missed + 1 }));
       // A miss comes back once more at the end of this round, while it's fresh.
       if (!correct) setBatch((b) => [...b, id]);
     } else if (correct) {
       // Got it on the second go: relearned — schedule it for tomorrow instead of leaving it due today.
-      markAnswer(id, true);
+      markAnswer(id, true, 'retry');
     }
   };
 
@@ -225,7 +225,7 @@ export function Review() {
       <h1 className="title-xl">
         {firstPassCount > 0
           ? `${firstPassCount} ${firstPassCount === 1 ? 'card' : 'cards'} to review`
-          : 'Nothing to review right now'}
+        : reviewQueue.length > 0 ? 'Cards ready to review' : 'Nothing to review right now'}
       </h1>
       <p className="lede" style={{ textAlign: 'center' }}>
         Words you missed come back first. Get one right and it returns later — tomorrow, then in three days, then a week
@@ -240,6 +240,11 @@ export function Review() {
       <div className="gen tab-page">
         <HeroBackdrop className="tab-waves" />
         {head}
+        {reviewQueue.length > 0 ? (
+          <div className="surface done">
+            <button type="button" className="btn btn-primary" onClick={startRound}>Start review <Icon name="arrow-right" /></button>
+          </div>
+        ) : (
         <div className="surface done rise-2">
           <div className="done-icon">
             <Icon name="check" />
@@ -261,6 +266,7 @@ export function Review() {
             </Link>
           </div>
         </div>
+        )}
       </div>
     );
   }

@@ -111,7 +111,7 @@ function matchScore(e: WordEntry, q: string): number {
 const collator = new Intl.Collator('de', { sensitivity: 'base' });
 
 export function Words() {
-  const { isLearned } = useProgress();
+  const { isReviewed } = useProgress();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('common');
@@ -230,8 +230,8 @@ export function Words() {
                     <span className="word-en">{e.translation}</span>
                   </button>
                   <span className="word-meta">
-                    {isLearned(e.id) && (
-                      <span className="word-learned" title="Learned">
+                    {isReviewed(e.id) && (
+                      <span className="word-learned" title="Recalled in review" aria-label="Recalled in review">
                         <Icon name="check" />
                       </span>
                     )}

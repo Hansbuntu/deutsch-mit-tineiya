@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { SoundButton } from './SoundButton';
 import type { CefrLevel } from '../data/types';
-import { wordDiff, isCloseEnough, type PracticeDirection, type Sentence } from '../lib/practice';
+import { wordDiff, matchesModelAnswer, type PracticeDirection, type Sentence } from '../lib/practice';
 import { startListening, speechRecognitionSupported, type ListenSession } from '../lib/voice';
 import { shouldIgnoreShortcut } from '../lib/keys';
 import { playPronunciation } from '../lib/speech';
@@ -16,6 +16,7 @@ export function TypeCheckCard({
   level,
   direction,
   onGraded,
+  onDifferentTranslation,
   audioText,
   listen = false,
 }: {
@@ -24,6 +25,8 @@ export function TypeCheckCard({
   level: CefrLevel;
   direction: PracticeDirection;
   onGraded?: (correct: boolean) => void;
+  /** Translation prompts can have valid alternatives. Record unmatched wording as an ungraded attempt. */
+  onDifferentTranslation?: () => void;
   /** What the sound button plays, when it differs from the German answer (e.g. "Tisch" for "der Tisch"). */
   audioText?: string;
   /**
@@ -42,7 +45,8 @@ export function TypeCheckCard({
   const micSupported = speechRecognitionSupported();
 
   const diff = checked ? wordDiff(answer, value, answerLang) : null;
-  const correct = checked ? isCloseEnough(answer, value, answerLang) : false;
+  const correct = checked && matchesModelAnswer(answer, value, answerLang);
+  const comparison = !listen && !!onDifferentTranslation;
 
   // After a miss the learner answers again until it's right; only the first try counts toward progress.
   const [isRetry, setIsRetry] = useState(false);
@@ -51,7 +55,10 @@ export function TypeCheckCard({
   const check = (finalValue: string) => {
     if (!finalValue.trim()) return;
     setChecked(true);
-    if (!isRetry) onGraded?.(isCloseEnough(answer, finalValue, answerLang));
+    if (isRetry) return;
+    const matched = matchesModelAnswer(answer, finalValue, answerLang);
+    if (!matched && comparison) onDifferentTranslation?.();
+    else onGraded?.(matched);
   };
 
   const play = (rate = 1) => playPronunciation(sentence.de, rate);
@@ -102,6 +109,7 @@ export function TypeCheckCard({
     const current = startListening({ lang: toGerman ? 'de-DE' : 'en-US', onTranscript: setValue });
     session.current = current;
     const result = await current.result;
+    if (session.current !== current) return;
     session.current = null;
     setListening(false);
     if (result.status === 'result') {
@@ -197,17 +205,17 @@ export function TypeCheckCard({
           </button>
         </form>
       ) : (
-        <div className={`diff ${correct ? 'ok' : 'bad'}`} role="status">
+        <div className={`diff ${correct ? 'ok' : comparison ? 'comparison' : 'bad'}`} role="status">
           <p className="diff-head">
-            <Icon name={correct ? 'check' : 'x'} />
+            <Icon name={correct ? 'check' : comparison ? 'info' : 'x'} />
             {correct
               ? isRetry
                 ? 'Corrected — now you’ve got it.'
                 : 'Richtig — that works.'
-              : "Not quite — here's the breakdown"}
+              : comparison ? 'Compare with the example' : 'The wording differs. Check the highlighted words.'}
           </p>
           <div className="diff-line">
-            <span className="diff-key">Answer</span>
+            <span className="diff-key">{comparison ? 'Example' : 'Answer'}</span>
             <span className="diff-words" lang={toGerman ? 'de' : 'en'}>
               {diff!.expected.map((t, i) => (
                 <span key={i} className={`tok ${t.matched ? 'ok' : 'miss'}`}>
@@ -226,6 +234,7 @@ export function TypeCheckCard({
               ))}
             </span>
           </div>
+          {!correct && comparison && <p className="diff-meaning">Other translations can be valid. This attempt is saved without a grade.</p>}
           {listen && (
             <div className="diff-line">
               <span className="diff-key">Meaning</span>

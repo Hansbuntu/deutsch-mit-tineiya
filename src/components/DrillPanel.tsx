@@ -15,7 +15,11 @@ const COPY: Record<DrillKind, { eyebrow: string; title: string }> = {
   'missing-word': { eyebrow: 'Sentence', title: 'Fill the gap' },
 };
 
-export function DrillPanel({ drill, onAnswer }: { drill: Drill; onAnswer: (correct: boolean) => void }) {
+export function DrillPanel({ drill, onAnswer, onRetry }: {
+  drill: Drill;
+  onAnswer: (correct: boolean, firstTry: boolean) => void;
+  onRetry: () => void;
+}) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [options, setOptions] = useState(drill.options);
   // After a miss, the learner answers again until they get it; only the first try counts toward progress.
@@ -24,13 +28,14 @@ export function DrillPanel({ drill, onAnswer }: { drill: Drill; onAnswer: (corre
   const select = (optionId: string) => {
     if (selectedId) return;
     setSelectedId(optionId);
-    if (!isRetry) onAnswer(optionId === drill.correctOptionId);
+    onAnswer(optionId === drill.correctOptionId, !isRetry);
   };
 
   const tryAgain = () => {
     setOptions((current) => shuffle(current));
     setSelectedId(null);
     setIsRetry(true);
+    onRetry();
   };
 
   const answeredCorrectly = selectedId === drill.correctOptionId;
@@ -75,6 +80,7 @@ export function DrillPanel({ drill, onAnswer }: { drill: Drill; onAnswer: (corre
       ) : (
         <p className="prompt-line is-instruction">{drill.promptParts[0]}</p>
       )}
+      {drill.cue && <p className="drill-cue" lang="en">{drill.cue}</p>}
 
       <div className="option-list" role="group" aria-label="Answers">
         {options.map((option, i) => {

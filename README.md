@@ -1,6 +1,6 @@
 # Deutsch mit Tineiya
 
-A personal German-learning web app for Tineiya (A1, working toward A2). It is
+A personal German-learning web app for Tineiya, starting with A1 foundations and working toward A2. It is
 not a Duolingo replacement — it covers what Duolingo doesn't: sentence
 structure, conjugation patterns, and content built from her own study
 material (a handwritten notebook of separable verbs and the four German
@@ -18,19 +18,22 @@ and deploys to GitHub Pages on every push to `main`.
 
 | Screen | Route | What it does |
 |---|---|---|
-| Home | `/` | **Today’s Pick** highlights one activity. **Continue** opens the last flashcard topic or A2 skill, and **Browse practice** takes you to the tools and topic library. |
+| Home | `/` | Start or resume the A1 path. After the checkpoint, **Today’s Pick** highlights a next activity and **Continue** opens the last flashcard topic or A2 skill. **Browse practice** opens the tools and topic library. |
 | Flashcard session | `/thema/:topicId` | Image-first cards (noun article badge, separable-verb prefix highlighted in the example sentence, DE + EN example, sound button). Verbs, nouns, and the core sentences with a grammar drill also get a multiple-choice drill built from the card just shown; other cards show the card alone. |
 | Full passage | `/thema/:topicId/passage` | One of the four TikTok scripts as continuous text, for reading and memorizing the way it's practiced for posting. |
 | Speaking practice | `/thema/:topicId/sprechen` | Shows an English prompt; tap the mic, say the German sentence, tap **Done**, and it's checked against the target. |
 | Review | `/wiederholen` | Spaced review of cards you've studied — missed ones first — in Flip (self-graded) or Type mode. Home shows "N cards to review today" and the tab carries a count. See [Review](#review). |
 | Practice generator | `/generieren` | Random full-sentence practice filtered by level and source, in Flip, Type or Listen (dictation) mode. `#/generieren?mode=listen` opens straight into listening — Home links to it as "Listening practice". |
-| A2 path | `/a2` | Guided listening, reading, speaking and writing in one everyday situation. Home offers the next lesson and a link back to the step you left off on. |
-| Grammar Lab | `/grammatik` | Explore masculine articles in three cases, then practise choosing and typing them. Misses or hints schedule a review in three days, picked up by Today’s Pick. Attempts and review dates are included in progress backups. |
+| A1 path | `/a1` | Eight short beginner lessons with German audio, phrases to say aloud and guided exercises. A checkpoint unlocks A2. |
+| A2 path | `/a2` | Guided listening, reading, speaking and writing in everyday situations and TikTok follow-ups. |
+| Grammar Lab | `/grammatik` | Practise masculine articles and the question forms `welcher`, `welche`, `welches`, `welchen`, and `welchem`. Misses or hints schedule a review in three days through Today’s Pick. Attempts and review dates are included in backups. |
 | Script editor | `/skript/neu`, `/skript/:topicId` | Add a new TikTok script in the app — paste the German, type the English for each sentence, optionally list words to learn — and it becomes a topic with cards, drills, the passage, speaking and listening practice. Opened from the **Add a script** tile under Your TikTok scripts; every TikTok script's topic page — the four built-in ones included — has an **Edit script** button. See [Your own scripts](#your-own-scripts). |
 | Word list | `/woerter` | Every word in the app (about 1,100, deduplicated) — search German or English, filter by der/die/das, verbs or other, sort by frequency or A–Z, tap for the example sentence, play the audio. |
-| Progress | `/fortschritt` | Quiet stats: progress through the frequency list (ring), days active, cards learned out of the total, notebook pages digitized, a per-topic progress row for every topic, and "Save all audio" for offline use. |
+| Progress | `/fortschritt` | Cards seen, practised, and recalled in a later review, plus vocabulary and grammar review dates, backups, and offline audio. |
 
-The **A2 path** covers making plans, booking an appointment, asking for directions and exchanging a purchase. There are also four authored follow-ups for the original TikTok scripts. Open any skill directly or continue through the remaining skills. **Making plans → Speak** is a two-turn conversation with a saved checkpoint after the first turn. **New audio** and **New text** open tasks you haven’t viewed yet. Each completed skill is saved in the browser and included in progress backups. Open responses use a checklist and a model answer. Today’s Pick can suggest the alternate planning lesson after three days. The audio clips are bundled MP3s generated with [Piper’s German Thorsten voice](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/de/de_DE/thorsten/medium/MODEL_CARD).
+The **A1 path** starts with greetings and introductions, then covers numbers and time, daily routines, shopping, directions, home and family, and short messages. Its original lessons follow the everyday-situation approach in [DW’s Nicos Weg workbook](https://static.dw.com/downloads/59908342/nicos-weg-a1-b1-arbeitsbuch.pdf#page=4). Lesson progress and partially completed checkpoints are saved locally and included in backups. Finish all eight lessons, then get at least 9 of 12 correct and at least 2 of 4 in each of listening, reading and short written answers. Missed answers link back to the relevant lessons and retakes alternate between two sets of questions. The checkpoint tracks progress within the app and leaves speaking ungraded. Previously saved A2 work remains available after unlocking.
+
+The **A2 path** covers making plans, booking an appointment, asking for directions and exchanging a purchase. There are also four authored follow-ups for the original TikTok scripts. Open any skill directly or continue through the remaining skills. **Making plans → Speak** is a two-turn conversation with a saved checkpoint after the first turn. **New audio** and **New text** open tasks you haven’t viewed yet. Each completed skill is saved in the browser and included in progress backups. Open responses use a checklist and a model answer. Today’s Pick can suggest the alternate planning lesson after three days. The guided listening clips are bundled MP3s generated with [Piper’s German Thorsten voice](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/de/de_DE/thorsten/medium/MODEL_CARD).
 
 There is deliberately no streak mechanic — the app is meant to be dipped into
 casually, not a daily obligation.
@@ -68,19 +71,20 @@ Multiple choice, never typing. Eight kinds:
   sentence card that has no other drill — the A1 sentences and every sentence
   of a script added in the app
 
-While a drill asks about something the card shows — the English meaning, or
-the article (and its example sentence) — the card hides it until you answer.
+Drills hide what they ask for. Separable-prefix questions hide the German
+headword, audio, and example and give an English cue. **Study this card** shows
+the full card. An attempt after using it is saved as practice without a grade.
 
-A card counts as "learned" after two correct answers. The "At a glance" ring
-shows most-common words learned in gold, with words practised so far as a
-lighter band, so it moves from the first practice.
+Opening a card counts as **seen**. Submitting an answer counts as **practised**.
+A first-try success in Review on a later day counts as **recalled**. The word
+ring shows recalled words in gold and practised words as a lighter band.
+Older progress keeps its practice history.
 
 **Correcting mistakes.** After a wrong answer — in a drill, speaking practice,
 or the generator's Type mode — the correction is shown with a **Try again**
 button that goes back to the question with the answer hidden (drill options
 reshuffled) until it's answered correctly. Only the first attempt counts
-toward progress and the review schedule, so fixing a mistake never makes a
-card look learned early.
+toward scoring. A successful retry in Review schedules another try for tomorrow.
 
 ## Content
 
@@ -180,7 +184,7 @@ src/
     drills.ts              builds multiple-choice drills from cards
     repeats.ts             "you've seen this before" across TikTok topics
     speech.ts              plays pre-generated audio, falls back to speechSynthesis
-    voice.ts               SpeechRecognition sessions (tap Done to finish) + text similarity
+    voice.ts               SpeechRecognition sessions (tap Done to finish) + transcript normalization
     numbers.ts             spells digits out as words ("7:00" → "sieben Uhr") for answer checking
     practice.ts            sentenceOf(), word-level diff, answer checking
     speaking.ts            which sentences each topic's speaking practice uses
@@ -333,12 +337,9 @@ visitor until "Got it", `deutsch-mit-tineiya:welcome-done`). In Review's Flip
 mode the last grade can be taken back (**Undo** or `U`): the card's record and
 the round go back exactly as they were.
 
-**Topic progress** (`topicProgress()`): for each topic, how many cards have
-been worked through (looked at in a session, answered, or spoken), how many are
-learned, and whether it's **finished** (every card worked through). Home tiles,
-the notebook banner, the topic page header and the Progress rows all read it,
-so they update as you go. Reopening a topic deals the cards you haven't done
-yet first, so you carry on where you stopped.
+**Topic progress** (`topicProgress()`) tracks cards seen, practised, and
+recalled in Review. Reopening a topic starts with unseen cards, then
+seen cards without an attempt, then practised cards.
 
 ## Today's pick
 
@@ -350,10 +351,11 @@ learner's own data, and each carries a "why" in plain words:
 | Candidate | When | Score |
 |---|---|---|
 | Fix a weak spot | a topic with 2+ cards answered wrong last time (most first) | 75 + 4 per miss |
-| Finish a topic | at least half done, not finished | 60–85 by how close |
+| Review what you practised | cards with prior attempts are due | 145 |
+| Continue a topic | at least half practised and some cards still unseen | 60–85 |
 | A skill left untouched | speaking, listening, writing or reading never tried (64), or not for 3+ days (50 + 2/day) | 50–78 |
 | Something new | the next three topics never opened, in course order | 58 / 54 / 50 (70… for a brand-new learner) |
-| Lock in a topic | finished, but under 60% learned | 52 |
+| Practise a topic | all cards seen and fewer than 60% attempted | 52 |
 | Learn new words | Top 1000 list not complete | 46 |
 
 Today’s Pick skips the lesson already linked under Continue. Recently shown suggestions
@@ -476,16 +478,15 @@ A "say this in German" mode on every topic that has sentences
 - **Sentence topics** use their sentences — a TikTok script's five key
   sentences in script order; an A1 topic's 20, shuffled.
 - **Word topics** (Separable Verbs, Nouns & Articles, Everyday & Time, At the
-  Café, Top 1000 Words) use the cards' example sentences, words not learned yet
+  Café, Top 1000 Words) use the cards' example sentences, words without a later review
   first, in rounds of 20 ("Next round" deals another). A right answer counts
   for the word the sentence belongs to.
 - Numbers has no speaking — its cards are bare number words.
 
 - The browser's built-in `SpeechRecognition` transcribes what's said (free, no
-  backend), and the transcript is compared to the target with a normalized
-  Levenshtein similarity (`SPOKEN_MATCH_THRESHOLD` = 0.82). This checks the
-  words and grammar, not pronunciation quality — though a mis-heard word in the
-  transcript is a useful hint that something wasn't said clearly.
+  backend), and the transcript is compared to the model after normalizing
+  clocks, digits, punctuation, and capitalization. Feedback refers to the
+  transcript and lets you listen again and retry.
 - **Tap Done to finish.** The mic stays open (continuous recognition) until the
   learner taps Done — or Cancel, skips, leaves the page, or 30 seconds pass —
   and is released straight away, so it isn't picking up the room in between.
@@ -515,25 +516,22 @@ else — no separate dataset.
   not a formal CEFR audit.
 - **Source:** All, or one of the four topic groups. "Your TikTok scripts"
   generates sentences from Tineiya's own texts.
-- **Direction:** EN → DE or DE → EN.
+- **Direction:** English → German or German → English.
 - **Mode:**
-  - *Flip* shows only the prompt; "▶ Reveal translation" shows the answer so
+  - *Flip* shows only the prompt; **Reveal answer** shows the answer so
     you can check yourself. The sound button only appears once the German text
     is on screen, so audio can't give away an unrevealed answer.
   - *Type* takes a typed or spoken answer (same mic as speaking practice) and
-    grades it two ways: a lenient overall verdict (`isCloseEnough`, similarity
-    ≥ 0.9) plus an exact word-by-word diff (`wordDiff`, longest common
-    subsequence) showing which words matched, which were missed, and what was
-    written instead.
+    checks whether it matches the model, with a word-by-word comparison.
+    Different translations are recorded as attempts without a grade.
   - *Listen* is dictation: the German sentence plays (it isn't shown) and you
-    type or say what you heard, checked against the German the same way as
-    Type, with the English meaning shown afterwards. **Play again** and
+    type or say what you heard, checked against the exact normalized German
+    wording, with the English meaning shown afterwards. **Play again** and
     **Slower** (70% speed, same pitch) replay it; Try again replays it too.
     Direction doesn't apply.
 - **Generate** picks the next random card; changing level or source also draws
   a fresh one. Changing direction or mode re-presents the current card.
-- Flip records a card as seen; Type and Listen record correct answers toward
-  "learned".
+- Flip records exposure. Type and Listen record practice attempts.
 - Styling is intentionally a little different from the rest of the app (dark
   terminal-style control bar, monospace type, `// LABEL` tags) but stays inside
   the ink/sage/gold palette.

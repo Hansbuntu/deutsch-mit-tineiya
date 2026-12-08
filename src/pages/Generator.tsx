@@ -31,10 +31,10 @@ function groupForCard(card: Card): TopicGroup | undefined {
 }
 
 export function Generator() {
-  const { markSeen, markAnswer, logActivity } = useProgress();
+  const { markSeen, markPractice, markAnswer, logActivity, a1Progress } = useProgress();
   // Links can open a mode and source directly, e.g. #/generieren?mode=listen&source=tiktok.
   const [searchParams] = useSearchParams();
-  const [level, setLevel] = useState<LevelFilter>('all');
+  const [level, setLevel] = useState<LevelFilter>(() => a1Progress.passedISO ? 'all' : 'A1');
   const [source, setSource] = useState<SourceFilter>(() => {
     const requested = searchParams.get('source') as TopicGroup | null;
     return requested && TOPIC_GROUP_ORDER.includes(requested) ? requested : 'all';
@@ -46,6 +46,7 @@ export function Generator() {
   });
   const [current, setCurrent] = useState<Card | null>(null);
   const [generatedCount, setGeneratedCount] = useState(0);
+  const [revealed, setRevealed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(() => !window.matchMedia('(max-width: 720px)').matches);
 
   const pool = useMemo(() => {
@@ -58,6 +59,7 @@ export function Generator() {
   }, [level, source]);
 
   const generate = () => {
+    setRevealed(false);
     if (pool.length === 0) {
       setCurrent(null);
       return;
@@ -67,13 +69,18 @@ export function Generator() {
     const next = candidates[Math.floor(Math.random() * candidates.length)];
     setCurrent(next);
     setGeneratedCount((n) => n + 1);
-    if (mode === 'flip') markSeen(next.id);
   };
 
   useEffect(() => {
     generate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [level, source]);
+
+  useEffect(() => {
+    if (mode === 'flip' && current) markSeen(current.id);
+    // Mark a displayed prompt once per card/mode, independently of progress updates.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current, mode]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -158,19 +165,22 @@ export function Generator() {
           </div>
 
           <div className="console-field">
-            <span className="console-label">Direction</span>
             {mode === 'listen' ? (
-              <span className="console-note">German audio → you write it</span>
+              <>
+                <span className="console-label">Direction</span>
+                <span className="console-note">German audio → you write it</span>
+              </>
             ) : (
-              <Seg
-                label="Direction"
-                value={direction}
-                onChange={setDirection}
-                options={[
-                  { value: 'en-to-de', label: 'EN → DE' },
-                  { value: 'de-to-en', label: 'DE → EN' },
-                ]}
-              />
+              <>
+                <label className="console-label" htmlFor="gen-direction">Direction</label>
+                <select id="gen-direction" className="console-select" value={direction} onChange={(event) => {
+                  setDirection(event.currentTarget.value as PracticeDirection);
+                  setRevealed(false);
+                }}>
+                  <option value="en-to-de">English → German</option>
+                  <option value="de-to-en">German → English</option>
+                </select>
+              </>
             )}
           </div>
 
@@ -179,7 +189,10 @@ export function Generator() {
             <Seg
               label="Mode"
               value={mode}
-              onChange={setMode}
+              onChange={(next) => {
+                setMode(next);
+                setRevealed(false);
+              }}
               options={[
                 { value: 'flip', label: 'Flip' },
                 { value: 'type', label: 'Type' },
@@ -207,6 +220,8 @@ export function Generator() {
             topicLabel={topicLabel}
             level={cardLevel(current)}
             direction={direction}
+            revealed={revealed}
+            onReveal={() => setRevealed(true)}
           />
         ) : (
           <TypeCheckCard
@@ -216,6 +231,10 @@ export function Generator() {
             topicLabel={topicLabel}
             level={cardLevel(current)}
             direction={direction}
+            onDifferentTranslation={mode === 'type' ? () => {
+              markPractice(current.id);
+              logActivity('writing');
+            } : undefined}
             onGraded={(correct) => {
               markAnswer(current.id, correct);
               logActivity(mode === 'listen' ? 'listening' : 'writing');
@@ -234,7 +253,7 @@ export function Generator() {
                 </>
               )}
             </span>
-            <button type="button" className="btn btn-primary" onClick={generate}>
+            <button type="button" className={`btn ${mode === 'flip' && !revealed ? 'btn-ghost' : 'btn-primary'}`} onClick={generate}>
               Next sentence
               <Icon name="arrow-right" />
             </button>

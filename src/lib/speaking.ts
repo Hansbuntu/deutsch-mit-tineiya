@@ -17,9 +17,9 @@ export interface SpeakItem {
  * - topics made of whole sentences (TikTok scripts, A1 sentences) use those —
  *   a script in script order, the rest shuffled;
  * - word topics (verbs, nouns, the Top 1000 list, …) use their example sentences,
- *   words not learned yet first, in rounds of SPEAK_ROUND.
+ *   words without a successful later review first, in rounds of SPEAK_ROUND.
  */
-export function speakingItemsFor(topicId: string, isLearned: (cardId: string) => boolean): SpeakItem[] {
+export function speakingItemsFor(topicId: string, isReviewed: (cardId: string) => boolean): SpeakItem[] {
   const cards = cardsForTopic(topicId);
   const sentenceCards = cards.filter((c) => c.type === 'sentence');
 
@@ -42,9 +42,9 @@ export function speakingItemsFor(topicId: string, isLearned: (cardId: string) =>
       return sentence ? [{ card, sentence }] : [];
     }),
   );
-  const notLearned = withExamples.filter((item) => !isLearned(item.card.id));
-  const learned = withExamples.filter((item) => isLearned(item.card.id));
-  return [...notLearned, ...learned].slice(0, SPEAK_ROUND);
+  const unreviewed = withExamples.filter((item) => !isReviewed(item.card.id));
+  const reviewed = withExamples.filter((item) => isReviewed(item.card.id));
+  return [...unreviewed, ...reviewed].slice(0, SPEAK_ROUND);
 }
 
 /** Whether a topic has anything to say out loud — whole sentences or example sentences. */

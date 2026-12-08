@@ -4,12 +4,11 @@ import { Icon } from '../components/Icon';
 import { SoundButton } from '../components/SoundButton';
 import { topicById } from '../data/topics';
 import { useProgress } from '../lib/progress';
+import { matchesModelAnswer } from '../lib/practice';
 import { speakingItemsFor, SPEAK_ROUND, type SpeakItem } from '../lib/speaking';
 import {
   startListening,
   speechRecognitionSupported,
-  textSimilarity,
-  SPOKEN_MATCH_THRESHOLD,
   type ListenSession,
 } from '../lib/voice';
 import { shouldIgnoreShortcut } from '../lib/keys';
@@ -25,10 +24,10 @@ const ERROR_MESSAGES: Record<string, string> = {
 export function SpeakSession() {
   const { topicId = '' } = useParams();
   const topic = topicById(topicId);
-  const { markAnswer, isLearned, logActivity } = useProgress();
+  const { markAnswer, isReviewed, logActivity } = useProgress();
   const supported = useMemo(speechRecognitionSupported, []);
 
-  const [items, setItems] = useState<SpeakItem[]>(() => speakingItemsFor(topicId, isLearned));
+  const [items, setItems] = useState<SpeakItem[]>(() => speakingItemsFor(topicId, isReviewed));
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('prompt');
   const [transcript, setTranscript] = useState('');
@@ -49,7 +48,7 @@ export function SpeakSession() {
 
   useEffect(() => {
     stopListening();
-    setItems(speakingItemsFor(topicId, isLearned));
+    setItems(speakingItemsFor(topicId, isReviewed));
     setIndex(0);
     setPhase('prompt');
     setTranscript('');
@@ -92,7 +91,7 @@ export function SpeakSession() {
     session.current = null;
 
     if (result.status === 'result') {
-      const isCorrect = textSimilarity(result.transcript, item.sentence.de) >= SPOKEN_MATCH_THRESHOLD;
+      const isCorrect = matchesModelAnswer(item.sentence.de, result.transcript);
       setTranscript(result.transcript);
       setCorrect(isCorrect);
       setPhase('result');
@@ -182,7 +181,7 @@ export function SpeakSession() {
           <h2 className="title-lg">Gut gesprochen!</h2>
           <p>
             {isRound
-              ? `That's a round of ${items.length} sentences from ${topic.name}. Go again for ${SPEAK_ROUND} more — words you haven't learned yet come first.`
+              ? `That's a round of ${items.length} sentences from ${topic.name}. Go again for ${SPEAK_ROUND} more.`
               : `That's all ${items.length} sentences from ${topic.name}. Run through them again, or head back to the cards.`}
           </p>
           <div className="done-actions">
@@ -190,7 +189,7 @@ export function SpeakSession() {
               type="button"
               className="btn"
               onClick={() => {
-                if (isRound) setItems(speakingItemsFor(topicId, isLearned));
+                if (isRound) setItems(speakingItemsFor(topicId, isReviewed));
                 goTo(0);
               }}
             >
@@ -298,7 +297,7 @@ export function SpeakSession() {
                     ? isRetry
                       ? 'Corrected — well said!'
                       : 'Richtig — well said!'
-                    : "Not quite. Here's the sentence — listen, then try again:"}
+                    : 'The transcript differs from the sentence. Listen, then try again.'}
                 </p>
               )}
               <div className="result-answer">

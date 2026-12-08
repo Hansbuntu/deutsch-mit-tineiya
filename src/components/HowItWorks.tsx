@@ -5,12 +5,12 @@ const STEPS: { icon: UiIconName; title: string; text: string }[] = [
   {
     icon: 'sparkles',
     title: 'Today’s pick',
-    text: 'Each visit suggests one thing to do — picked from your mistakes, the skills you haven’t used lately and what you haven’t tried. “Something else” shows another idea.',
+    text: 'Follow your A1 path on Home. After the checkpoint unlocks A2, Today’s Pick suggests a next activity.',
   },
   {
     icon: 'cards',
     title: 'Study a topic',
-    text: 'Cards come with a quick question. Answer right twice and a card counts as learned; get one wrong and you try again until it’s right.',
+    text: 'Study a card, then try its question. Progress records your attempt even when you need another try.',
   },
   {
     icon: 'repeat',

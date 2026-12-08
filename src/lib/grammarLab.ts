@@ -1,8 +1,8 @@
-import { articleCaseIds, articleCases, articleReviews, type ArticleCase, type GrammarExercise } from '../data/grammarLab';
+import { articleReviews, grammarSkillIds, grammarSkills, whichReviews, type GrammarSkill, type GrammarExercise } from '../data/grammarLab';
 
 export interface GrammarAttempt {
   exerciseId: string;
-  skill: ArticleCase;
+  skill: GrammarSkill;
   answer: string;
   correct: boolean;
   usedHint: boolean;
@@ -13,14 +13,14 @@ export interface GrammarAttempt {
 
 export interface GrammarProgress {
   attempts: GrammarAttempt[];
-  due: Partial<Record<ArticleCase, string>>;
+  due: Partial<Record<GrammarSkill, string>>;
 }
 
 export const EMPTY_GRAMMAR_PROGRESS: GrammarProgress = { attempts: [], due: {} };
 export const GRAMMAR_REVIEW_DAYS = 3;
 
-export function checkArticle(skill: ArticleCase, answer: string): boolean {
-  return answer.trim().toLowerCase() === articleCases[skill].form;
+export function checkGrammarAnswer(skill: GrammarSkill, answer: string): boolean {
+  return answer.trim().toLowerCase() === grammarSkills[skill].form;
 }
 
 export function recordGrammarAttempt(progress: GrammarProgress, attempt: GrammarAttempt, revisitISO: string): GrammarProgress {
@@ -37,14 +37,14 @@ export function recordGrammarAttempt(progress: GrammarProgress, attempt: Grammar
   return { attempts: [...progress.attempts, attempt], due };
 }
 
-export function dueArticleReviews(progress: GrammarProgress, today: string): ArticleCase[] {
-  return articleCaseIds
+export function dueGrammarReviews(progress: GrammarProgress, today: string): GrammarSkill[] {
+  return grammarSkillIds
     .filter((skill) => progress.due[skill] && progress.due[skill] <= today)
     .sort((a, b) => progress.due[a]!.localeCompare(progress.due[b]!));
 }
 
-export function pickArticleReview(progress: GrammarProgress, skill: ArticleCase): { exercise: GrammarExercise; fresh: boolean } {
-  const items = articleReviews.filter((exercise) => exercise.skill === skill);
+export function pickGrammarReview(progress: GrammarProgress, skill: GrammarSkill): { exercise: GrammarExercise; fresh: boolean } {
+  const items = [...articleReviews, ...whichReviews].filter((exercise) => exercise.skill === skill);
   const previous = progress.attempts.filter((attempt) => attempt.skill === skill && attempt.mode === 'review');
   const fresh = items.find((item) => !previous.some((attempt) => attempt.exerciseId === item.id));
   const alternate = items.find((item) => item.id !== previous.at(-1)?.exerciseId);

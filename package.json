@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test:grammar": "tsx --test tests/grammarLab.test.ts",
+    "test:practice": "tsx --test tests/practice.test.ts",
     "generate-audio": "tsx scripts/generate-audio.mjs",
     "generate-icons": "node scripts/generate-icons.mjs",
     "preview": "vite preview"

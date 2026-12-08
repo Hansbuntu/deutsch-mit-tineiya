@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { HeroBackdrop } from '../components/HeroBackdrop';
 import { Icon } from '../components/Icon';
@@ -19,8 +19,9 @@ import {
   type ResponseTask,
 } from '../data/a2Lessons';
 import { useProgress } from '../lib/progress';
+import { a1NextUnit } from '../lib/a1Course';
 import { setLastA2Activity } from '../lib/lastTopic';
-import { audioKeyForText } from '../lib/text';
+import { LessonAudio } from '../components/LessonAudio';
 import { speechRecognitionSupported, startListening, type ListenSession } from '../lib/voice';
 import './A2Path.css';
 
@@ -33,6 +34,23 @@ const resultLabel: Record<A2StepResult, string> = {
 
 export function A2Path() {
   const { lessonId } = useParams();
+  const { a1Progress } = useProgress();
+  if (!a1Progress.passedISO) {
+    const next = a1NextUnit(a1Progress);
+    return (
+      <div className="a2-page tab-page">
+        <HeroBackdrop className="tab-waves" />
+        <header className="a2-heading on-waves">
+          <Link className="a2-back" to="/"><Icon name="arrow-left" /> Home</Link>
+          <h1 className="title-xl">A2 comes after A1</h1>
+          <p className="lede">Complete the A1 lessons and pass the checkpoint to unlock this path.</p>
+        </header>
+        <Link className="btn btn-primary" to={next ? `/a1/${next}` : '/a1/checkpoint'}>
+          {next ? 'Continue A1' : 'Open checkpoint'} <Icon name="arrow-right" />
+        </Link>
+      </div>
+    );
+  }
   if (lessonId && isA2LessonId(lessonId)) return <Lesson key={lessonId} id={lessonId} />;
   return <PathOverview />;
 }
@@ -220,58 +238,6 @@ function PlanningConversation({ onFinish }: { onFinish: (result: A2StepResult) =
     <>
       <h3 className="a2-turn">1 of 2 · Suggest a new time</h3>
       <Respond key="suggest" task={a2Lessons[FIRST_A2_LESSON].speak} speaking onFinish={savePlanningTurn} continueLabel="Hear your friend’s reply" />
-    </>
-  );
-}
-
-function LessonAudio({
-  german, onPlayed, reply = false, paused = false, audioRef,
-}: { german: string; onPlayed?: () => void; reply?: boolean; paused?: boolean; audioRef?: RefObject<HTMLAudioElement | null> }) {
-  const localAudio = useRef<HTMLAudioElement>(null);
-  const audio = audioRef ?? localAudio;
-  const [playing, setPlaying] = useState(false);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    const clip = audio.current;
-    return () => clip?.pause();
-  }, [audio]);
-
-  useEffect(() => {
-    if (paused) audio.current?.pause();
-  }, [audio, paused]);
-
-  const play = (rate: number) => {
-    const clip = audio.current;
-    if (!clip) return;
-    clip.currentTime = 0;
-    clip.playbackRate = rate;
-    setFailed(false);
-    void clip.play().catch((error: unknown) => {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) setFailed(true);
-    });
-  };
-
-  return (
-    <>
-      <audio
-        ref={audio}
-        preload="none"
-        src={`${import.meta.env.BASE_URL}audio/${audioKeyForText(german)}.mp3`}
-        onPlaying={() => {
-          setPlaying(true);
-          onPlayed?.();
-        }}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
-      />
-      <div className="a2-actions a2-audio">
-        <button type="button" className={reply ? 'btn btn-ghost' : 'btn btn-primary'} disabled={paused}
-          onClick={() => playing ? audio.current?.pause() : play(1)}>
-          <Icon name="volume" /> {playing ? (reply ? 'Pause reply' : 'Pause message') : (reply ? 'Play reply' : 'Play message')}
-        </button>
-        {!reply && <button type="button" className="btn btn-ghost" onClick={() => play(0.8)}>Play slowly</button>}
-      </div>
-      {failed && <p className="a2-note" role="status">{reply ? 'Audio couldn’t play. You can read the reply above.' : 'Audio couldn’t play. Try again or show the transcript to finish this step.'}</p>}
     </>
   );
 }

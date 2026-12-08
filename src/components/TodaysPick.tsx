@@ -7,10 +7,13 @@ import { pickForThisVisit, rememberShown, type TodayPick } from '../lib/recommen
  * The recommended thing to do, picked from the learner's own patterns. It stays the
  * same for this visit (going back to Home doesn't reshuffle it).
  */
-export function TodaysPick({ ranked: latest, todayISO }: { ranked: TodayPick[]; todayISO: string }) {
+export function TodaysPick({ ranked: latest, todayISO, path }: {
+  ranked: TodayPick[]; todayISO: string; path?: { pick: TodayPick; label: string };
+}) {
   // Freeze the ranking for this view: recording a pick as shown lowers its score, and a
   // re-ranked list would otherwise swap the card out from under the learner.
   const [pick] = useState(() => {
+    if (path) return path.pick;
     const keptId = pickForThisVisit();
     const kept = latest.find((p) => p.id === keptId);
     if (kept && (!latest[0]?.due || kept.due)) return kept;
@@ -18,35 +21,36 @@ export function TodaysPick({ ranked: latest, todayISO }: { ranked: TodayPick[]; 
     return latest[0];
   });
 
-  if (!pick) return null;
+  const selected = path?.pick ?? pick;
+  if (!selected) return null;
 
   return (
     <article className="pick-card" aria-labelledby="todays-pick-title">
       <div className="pick-head">
         <span className="pick-label">
           <Icon name="sparkles" />
-          Today’s Pick
+          {path?.label ?? 'Today’s Pick'}
         </span>
-        <span className="pick-time">about {pick.minutes} min</span>
+        <span className="pick-time">about {selected.minutes} min</span>
       </div>
 
       <div className="pick-main">
         <span className="pick-icon" aria-hidden="true">
-          <Icon name={pick.icon} />
+          <Icon name={selected.icon} />
         </span>
         <h2 className="pick-title" id="todays-pick-title">
-          {pick.title}
+          {selected.title}
         </h2>
       </div>
 
       <p className="pick-reason">
         <Icon name="lightbulb" />
-        <span>{pick.reason}</span>
+        <span>{selected.reason}</span>
       </p>
 
       <div className="pick-actions">
-        <Link to={pick.to} className="btn btn-primary">
-          {pick.action}
+        <Link to={selected.to} className="btn btn-primary">
+          {selected.action}
           <Icon name="arrow-right" />
         </Link>
       </div>

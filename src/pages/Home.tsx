@@ -6,8 +6,9 @@ import { topics, topicById, TOPIC_GROUP_DESCRIPTIONS, TOPIC_GROUP_LABELS, TOPIC_
 import { cardsForTopic } from '../data/cards';
 import { passageForTopic } from '../data/passages';
 import type { Topic } from '../data/types';
-import { todayISO, useProgress, type TopicProgress } from '../lib/progress';
+import { useProgress, type TopicProgress } from '../lib/progress';
 import { candidatePicks, rankPicks } from '../lib/recommend';
+import { a1HomePick } from '../lib/a1Course';
 import { TodaysPick } from '../components/TodaysPick';
 import { Welcome } from '../components/HowItWorks';
 import { InstallApp } from '../components/InstallApp';
@@ -26,20 +27,21 @@ function greeting(date: Date) {
 function TopicTile({ topic, progress }: { topic: Topic; progress: TopicProgress }) {
   const passage = passageForTopic(topic.id);
   const speakable = hasSpeaking(topic.id);
-  const { total, done, learned, finished } = progress;
-  const pct = total > 0 ? (done / total) * 100 : 0;
+  const { total, seen, practised } = progress;
+  const allSeen = total > 0 && seen === total;
+  const pct = total > 0 ? (seen / total) * 100 : 0;
 
   return (
-    <article className={`tile${finished ? ' is-finished' : ''}`}>
+    <article className={`tile${allSeen ? ' is-finished' : ''}`}>
       <Link to={`/thema/${topic.id}`} className="tile-main">
         <div className="tile-top">
           <span className="tile-icon">
             <SceneIcon name={topic.icon} />
           </span>
-          {finished ? (
+          {allSeen ? (
             <span className="tag tag-sage tile-status">
               <Icon name="check" />
-              Finished
+              All seen
             </span>
           ) : (
             <span className="tile-arrow" aria-hidden="true">
@@ -54,22 +56,17 @@ function TopicTile({ topic, progress }: { topic: Topic; progress: TopicProgress 
           {total} {total === 1 ? 'card' : 'cards'}
           {topic.tagline ? ` · ${topic.tagline}` : ''}
         </p>
-        {done > 0 && !finished && (
+        {practised > 0 && (
           <p className="tile-progress-note">
-            {done} of {total} done{learned > 0 ? ` · ${learned} learned` : ''}
-          </p>
-        )}
-        {finished && learned < total && (
-          <p className="tile-progress-note">
-            All {total} done · {learned} learned — practise again to lock them in
+            {practised} practised
           </p>
         )}
         <div className="tile-foot">
           <div className="meter">
             <span style={{ width: `${pct}%` }} />
           </div>
-          <span className="tile-count" title={`${done} of ${total} worked through · ${learned} learned`}>
-            {done}/{total}
+          <span className="tile-count">
+            {seen}/{total} seen
           </span>
         </div>
       </Link>
@@ -94,7 +91,8 @@ function TopicTile({ topic, progress }: { topic: Topic; progress: TopicProgress 
 }
 
 export function Home() {
-  const { totalCardsSeen, frequencyListPractised, topicProgress, recordFor, activity, a2Progress, grammarProgress } = useProgress();
+  const { dateISO: today, totalCardsSeen, frequencyListPractised, topicProgress, recordFor, activity, a1Progress, a2Progress, grammarProgress, reviewQueue } = useProgress();
+  const a2Unlocked = Boolean(a1Progress.passedISO);
   const browseHeading = useRef<HTMLHeadingElement>(null);
 
   const lastTopic = topicById(getLastTopicId() ?? '');
@@ -113,10 +111,13 @@ export function Home() {
   const resume = resumeLesson
     ? { href: a2LessonPath(resumeLesson, resumeA2?.skill), title: a2Lessons[resumeLesson].title }
     : lastTopic ? { href: `/thema/${lastTopic.id}`, title: lastTopic.name } : null;
+  const a2Started = A2_LESSON_IDS.some((id) => {
+    const record = a2Progress[id];
+    return record?.opened?.length || record?.planningFirstTurn || a2StepsDone(record) > 0;
+  });
 
   // Today's pick: scored from the learner's own patterns, rotated so each visit brings something new.
-  const today = todayISO();
-  const rankedPicks = rankPicks(
+  const rankedPicks = a2Unlocked ? rankPicks(
     candidatePicks({
       topicProgress,
       recordFor,
@@ -126,9 +127,13 @@ export function Home() {
       todayISO: today,
       a2Progress,
       grammarProgress,
+      reviewQueue,
     }).filter((pick) => !resumeLesson || pick.to !== a2LessonPath(resumeLesson)),
     today,
-  );
+  ) : [];
+  const firstA2Pick = !a2Started ? rankedPicks.find((pick) => pick.id === 'a2:making-plans') : undefined;
+  const pathPick = !a2Unlocked ? { pick: a1HomePick(a1Progress), label: 'A1 path' }
+    : firstA2Pick ? { pick: firstA2Pick, label: 'A2 path' } : undefined;
 
   return (
     <>
@@ -138,9 +143,9 @@ export function Home() {
           <span className="eyebrow">{greeting(new Date())}, Tineiya</span>
           <h1 className="display">Practise German</h1>
         </div>
-        <TodaysPick ranked={rankedPicks} todayISO={today} />
+        <TodaysPick key={`${today}-${pathPick?.label ?? 'adaptive'}`} ranked={rankedPicks} todayISO={today} path={pathPick} />
         <nav className="surface home-choices" aria-label="Other ways to practise">
-          {resume && (
+          {a2Unlocked && resume && (
             <Link to={resume.href} className="left-off-row">
               <span className="left-off-icon"><Icon name="arrow-right" /></span>
               <span className="left-off-copy"><strong>Continue</strong><span>{resume.title}</span></span>
@@ -161,7 +166,9 @@ export function Home() {
       <section className="section" aria-labelledby="home-browse-title">
         <h2 className="section-title" id="home-browse-title" ref={browseHeading} tabIndex={-1}>Browse practice</h2>
         <div className="home-study-links">
-          <Link to="/a2" className="btn btn-ghost home-a2-link"><Icon name="book-open" /> View A2 path</Link>
+          <Link to={a2Unlocked ? '/a2' : '/a1'} className="btn btn-ghost home-a2-link">
+            <Icon name="book-open" /> {a2Unlocked ? 'View A2 path' : 'View A1 path'}
+          </Link>
           <Link to="/grammatik" className="btn btn-ghost home-a2-link"><Icon name="target" /> Grammar Lab</Link>
           <Link to="/generieren" className="btn btn-ghost home-a2-link"><Icon name="sparkles" /> Random sentence</Link>
           <Link to="/generieren?mode=listen" className="btn btn-ghost home-a2-link"><Icon name="volume" /> Listening practice</Link>
@@ -189,20 +196,11 @@ export function Home() {
                       Study the verbs <Icon name="arrow-right" />
                     </span>
                     <span className="feature-progress">
-                      {notebookProgress.finished ? (
-                        <>
-                          <Icon name="check" />
-                          Finished · {notebookProgress.learned} of {notebookCards.length} learned
-                        </>
-                      ) : (
-                        <>
-                          <span className="meter">
-                            <span style={{ width: `${(notebookProgress.done / notebookCards.length) * 100}%` }} />
-                          </span>
-                          {notebookProgress.done} of {notebookCards.length} done
-                          {notebookProgress.learned > 0 ? ` · ${notebookProgress.learned} learned` : ''}
-                        </>
-                      )}
+                      <span className="meter">
+                        <span style={{ width: `${(notebookProgress.seen / notebookCards.length) * 100}%` }} />
+                      </span>
+                      {notebookProgress.seen} of {notebookCards.length} seen
+                      {notebookProgress.practised > 0 && ` · ${notebookProgress.practised} practised`}
                     </span>
                   </div>
                 </div>

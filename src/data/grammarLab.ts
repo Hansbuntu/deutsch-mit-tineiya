@@ -31,10 +31,32 @@ export const articleCases = {
 export type ArticleCase = keyof typeof articleCases;
 export const articleCaseIds = Object.keys(articleCases) as ArticleCase[];
 export const articleOptions = ['der', 'den', 'dem'] as const;
+export const whichOptions = ['welcher', 'welchen', 'welchem'] as const;
+
+const whichForms = {
+  'which-welcher': { name: 'Masculine subject', form: 'welcher', extra: 'Welcher Zug fährt früher?' },
+  'which-welchen': { name: 'Masculine direct object', form: 'welchen', extra: 'Welchen Apfel möchtest du?' },
+  'which-welchem': { name: 'Masculine dative', form: 'welchem', extra: 'Mit welchem Stift schreibst du?' },
+  'which-welche': { name: 'Feminine or plural', form: 'welche', extra: 'Welche Schuhe passen dir?' },
+  'which-welches': { name: 'Neuter', form: 'welches', extra: 'Welches Fahrrad ist deins?' },
+} as const;
+
+export const grammarSkills = { ...articleCases, ...whichForms };
+export type GrammarSkill = keyof typeof grammarSkills;
+export const grammarSkillIds = Object.keys(grammarSkills) as GrammarSkill[];
+
+export function isWhichSkill(skill: GrammarSkill): boolean {
+  return Object.hasOwn(whichForms, skill);
+}
+
+export function grammarReviewTitle(skill: GrammarSkill) {
+  const { form, name } = grammarSkills[skill];
+  return `Review ${isWhichSkill(skill) ? form : name}`;
+}
 
 export interface GrammarExercise {
   id: string;
-  skill: ArticleCase;
+  skill: GrammarSkill;
   before: string;
   after: string;
   english: string;
@@ -73,4 +95,57 @@ export const articleReviews: GrammarExercise[] = [
     hint: 'Helfen takes a dative object.', explanation: 'Nachbarn is the object of helfen, so use dem Nachbarn.' },
   { id: 'review-colleague', skill: 'dative', before: 'Ich danke', after: 'Kollegen.', english: 'I’m thanking the colleague.',
     hint: 'Danken takes a dative object.', explanation: 'Kollegen is the object of danken, so use dem Kollegen.' },
+];
+
+export const whichExamples = [
+  { label: 'Subject · nominative', before: '', form: 'Welcher', after: 'Bus fährt zum Bahnhof?', english: 'Which bus goes to the station?', reason: 'The bus is doing the action. “der Bus” → “welcher Bus”.' },
+  { label: 'Direct object · accusative', before: '', form: 'Welchen', after: 'Bus nimmst du?', english: 'Which bus are you taking?', reason: 'The bus is the thing you take. “den Bus” → “welchen Bus”.' },
+  { label: 'After mit · dative', before: 'Mit ', form: 'welchem', after: 'Bus fährst du?', english: 'Which bus are you travelling on?', reason: 'Mit takes the dative. “mit dem Bus” → “mit welchem Bus”.' },
+  { label: 'Feminine · accusative', before: '', form: 'Welche', after: 'Jacke möchtest du?', english: 'Which jacket would you like?', reason: 'Jacke is feminine. The form is welche in the nominative and accusative.' },
+  { label: 'Neuter · accusative', before: '', form: 'Welches', after: 'Buch liest du?', english: 'Which book are you reading?', reason: 'Buch is neuter. The form is welches in the nominative and accusative.' },
+] as const;
+
+export const guidedWhich: GrammarExercise[] = [
+  { id: 'which-guide-bus-subject', skill: 'which-welcher', before: '', after: 'Bus hält am Museum?', english: 'Which bus stops at the museum?',
+    hint: 'The bus does the stopping. Bus is masculine.', explanation: 'Bus is the subject, so use welcher Bus.' },
+  { id: 'which-guide-bus-object', skill: 'which-welchen', before: '', after: 'Bus siehst du?', english: 'Which bus do you see?',
+    hint: 'Sehen takes an accusative object.', explanation: 'Bus is the masculine object of sehen, so use welchen Bus.' },
+  { id: 'which-guide-bus-dative', skill: 'which-welchem', before: 'Mit', after: 'Bus kommt sie zur Arbeit?', english: 'Which bus does she take to work?',
+    hint: 'Mit takes the dative.', explanation: 'After mit, dem Bus becomes welchem Bus.' },
+];
+
+export const typedWhich: GrammarExercise[] = [
+  { id: 'which-type-train', skill: 'which-welcher', before: '', after: 'Zug kommt zuerst?', english: 'Which train arrives first?',
+    hint: 'Der Zug is masculine and is doing the arriving.', explanation: 'Zug is the masculine subject, so use welcher Zug.' },
+  { id: 'which-type-film', skill: 'which-welchen', before: '', after: 'Film möchtest du sehen?', english: 'Which film would you like to watch?',
+    hint: 'Der Film is masculine. It is what you want to watch.', explanation: 'Film is the accusative object of sehen, so use welchen Film.' },
+  { id: 'which-type-key', skill: 'which-welchem', before: 'Mit', after: 'Schlüssel öffnest du die Tür?', english: 'Which key do you open the door with?',
+    hint: 'Der Schlüssel is masculine, and mit takes the dative.', explanation: 'Mit dem Schlüssel becomes mit welchem Schlüssel.' },
+  { id: 'which-type-bag', skill: 'which-welche', before: '', after: 'Tasche kaufst du?', english: 'Which bag are you buying?',
+    hint: 'Tasche is feminine and is what you are buying.', explanation: 'The feminine accusative form is welche, so use welche Tasche.' },
+  { id: 'which-type-picture', skill: 'which-welches', before: '', after: 'Bild magst du?', english: 'Which picture do you like?',
+    hint: 'Bild is neuter and is the object of magst.', explanation: 'The neuter accusative form is welches, so use welches Bild.' },
+];
+
+export const whichReviews: GrammarExercise[] = [
+  { id: 'which-review-shop', skill: 'which-welcher', before: '', after: 'Laden öffnet um neun?', english: 'Which shop opens at nine?',
+    hint: 'Der Laden is the subject.', explanation: 'The shop is opening, so use welcher Laden.' },
+  { id: 'which-review-friend', skill: 'which-welcher', before: '', after: 'Freund kommt morgen?', english: 'Which friend is coming tomorrow?',
+    hint: 'Der Freund is the subject.', explanation: 'Freund is the masculine subject, so use welcher Freund.' },
+  { id: 'which-review-coat', skill: 'which-welchen', before: '', after: 'Mantel trägst du heute?', english: 'Which coat are you wearing today?',
+    hint: 'Der Mantel is the thing you wear.', explanation: 'Mantel takes the accusative here, so use welchen Mantel.' },
+  { id: 'which-review-cheese', skill: 'which-welchen', before: '', after: 'Käse möchtest du?', english: 'Which cheese would you like?',
+    hint: 'Der Käse is masculine and is the object of möchtest.', explanation: 'Use welchen Käse for a masculine direct object.' },
+  { id: 'which-review-train', skill: 'which-welchem', before: 'Mit', after: 'Zug fährst du nach Köln?', english: 'Which train are you taking to Cologne?',
+    hint: 'Der Zug is masculine. Mit takes the dative.', explanation: 'Mit dem Zug becomes mit welchem Zug.' },
+  { id: 'which-review-colleague', skill: 'which-welchem', before: 'Mit', after: 'Kollegen sprichst du?', english: 'Which colleague are you talking to?',
+    hint: 'Mit takes the dative. This question is about one male colleague.', explanation: 'Mit dem Kollegen becomes mit welchem Kollegen.' },
+  { id: 'which-review-music', skill: 'which-welche', before: '', after: 'Musik hörst du gern?', english: 'Which music do you like listening to?',
+    hint: 'Musik is feminine and is what you listen to.', explanation: 'Use welche Musik for the feminine accusative.' },
+  { id: 'which-review-photos', skill: 'which-welche', before: '', after: 'Fotos möchtest du sehen?', english: 'Which photos would you like to see?',
+    hint: 'Fotos is plural and is what you want to see.', explanation: 'Use welche Fotos in the plural accusative, just as you use welche with a feminine noun here.' },
+  { id: 'which-review-room', skill: 'which-welches', before: '', after: 'Zimmer möchtest du buchen?', english: 'Which room would you like to book?',
+    hint: 'Zimmer is neuter and is what you want to book.', explanation: 'Use welches Zimmer for a neuter direct object.' },
+  { id: 'which-review-car', skill: 'which-welches', before: '', after: 'Auto gehört dir?', english: 'Which car belongs to you?',
+    hint: 'Auto is neuter and is the subject.', explanation: 'Use welches Auto for the neuter nominative.' },
 ];

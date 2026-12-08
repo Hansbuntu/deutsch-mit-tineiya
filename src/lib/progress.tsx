@@ -3,37 +3,23 @@ import type { ReactNode } from 'react';
 import { allCards, cardsForTopic } from '../data/cards';
 import { A2_STEPS, FIRST_A2_LESSON, type A2LessonId, type A2Progress, type A2Skill, type A2StepResult } from '../data/a2Lessons';
 import { EMPTY_GRAMMAR_PROGRESS, GRAMMAR_REVIEW_DAYS, recordGrammarAttempt, type GrammarAttempt, type GrammarProgress } from './grammarLab';
+import { gradeCard, practiseCard, practisedOn, seeCard, type AnswerContext, type CardProgress } from './cardProgress';
+import { A1_CHECKPOINTS, A1_UNITS, type A1UnitId } from '../data/a1Course';
+import { a1NextCheckpoint, a1NextUnit, EMPTY_A1_PROGRESS, isA1Correct, scoreA1Checkpoint, type A1Progress } from './a1Course';
+
+export type { CardProgress } from './cardProgress';
 
 /** How far through one topic the learner is. */
 export interface TopicProgress {
   total: number;
-  /** Cards worked through at least once — looked at in a session, answered, or spoken. */
-  done: number;
-  /** Cards answered correctly twice (see LEARNED_THRESHOLD). */
-  learned: number;
-  /** Every card worked through. */
-  finished: boolean;
+  seen: number;
+  practised: number;
+  reviewed: number;
 }
 
 const KNOWN_IDS = new Set(allCards.map((c) => c.id));
 
 const STORAGE_KEY = 'deutsch-mit-tineiya:progress:v1';
-
-export interface CardProgress {
-  seenCount: number;
-  correctCount: number;
-  lastSeenISO: string;
-  learned: boolean;
-  // Review schedule (a light Leitner system). Optional so older saved progress still loads.
-  /** 0 = just seen or just missed; each first-try correct answer moves it up a box. */
-  box?: number;
-  /** yyyy-mm-dd the card is next due for review. */
-  dueISO?: string;
-  /** Result of the most recent graded answer — missed cards review first. */
-  lastCorrect?: boolean;
-  /** How many times it was answered wrong. */
-  lapses?: number;
-}
 
 /** The ways of practising the app tracks, so recommendations can spot a skill left untouched. */
 export type ActivityKind = 'flashcards' | 'speaking' | 'listening' | 'writing' | 'reading' | 'review';
@@ -51,6 +37,7 @@ interface ProgressState {
   cards: Record<string, CardProgress>;
   /** Optional so progress saved before activity tracking still loads. */
   activity?: Partial<Record<ActivityKind, ActivityRecord>>;
+  a1?: A1Progress;
   a2?: A2Progress;
   grammar?: GrammarProgress;
 }
@@ -70,10 +57,6 @@ function addDaysISO(days: number) {
   date.setDate(date.getDate() + days);
   return toISODate(date);
 }
-
-/** Days until the next review after a first-try correct answer, by box (box 1 → 1 day, box 2 → 3 days, …). */
-const REVIEW_INTERVALS = [0, 1, 3, 7, 14, 30, 60];
-const MAX_BOX = REVIEW_INTERVALS.length - 1;
 
 /**
  * Cards that used to share an id with a frequency-list word (so one record
@@ -111,14 +94,14 @@ function loadState(): ProgressState {
 }
 
 interface ProgressContextValue {
+  dateISO: string;
   daysActive: number;
   totalCardsSeen: number;
-  totalCardsLearned: number;
+  totalCardsReviewed: number;
   notebookPagesDigitized: number;
-  frequencyListLearned: number;
-  /** Frequency-list words worked through at least once (seen, answered or spoken). */
+  frequencyListReviewed: number;
   frequencyListPractised: number;
-  isLearned: (cardId: string) => boolean;
+  isReviewed: (cardId: string) => boolean;
   /** The saved record for a card, if it has been studied. */
   recordFor: (cardId: string) => CardProgress | undefined;
   topicProgress: (topicId: string) => TopicProgress;
@@ -127,10 +110,16 @@ interface ProgressContextValue {
   /** The next day something comes due after today, if nothing is due now. */
   nextReview: { dateISO: string; count: number } | null;
   markSeen: (cardId: string) => void;
-  markAnswer: (cardId: string, correct: boolean) => void;
+  markPractice: (cardId: string) => void;
+  markAnswer: (cardId: string, correct: boolean, context?: AnswerContext) => void;
   /** When each kind of practice was last done (empty until it has been). */
   activity: Partial<Record<ActivityKind, ActivityRecord>>;
   logActivity: (kind: ActivityKind) => void;
+  a1Progress: A1Progress;
+  completeA1Question: (unit: A1UnitId, index: number, answer: string) => void;
+  beginA1Checkpoint: () => void;
+  saveA1Answer: (index: number, answer: string) => void;
+  submitA1Checkpoint: () => void;
   a2Progress: A2Progress;
   openA2Step: (lesson: A2LessonId, skill: A2Skill) => void;
   savePlanningTurn: (result: A2StepResult) => void;
@@ -139,22 +128,31 @@ interface ProgressContextValue {
   saveGrammarAttempt: (attempt: Omit<GrammarAttempt, 'dateISO'>) => void;
   /** Put a card's record back exactly as it was (undefined = never studied) — for undo. */
   restoreRecord: (cardId: string, record: CardProgress | undefined) => void;
-  /** Cards worked through in the last 7 days. */
+  /** Cards attempted in the last 7 days. */
   practisedThisWeek: number;
 }
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
 
-const LEARNED_THRESHOLD = 2; // correct drill answers before a card counts as "learned"
-
 export function ProgressProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ProgressState>(loadState);
+  const [today, setToday] = useState(todayISO);
 
   useEffect(() => {
-    const today = todayISO();
-    setState((s) => (s.activeDates.includes(today) ? s : { ...s, activeDates: [...s.activeDates, today] }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const refreshDate = () => setToday(todayISO());
+    window.addEventListener('focus', refreshDate);
+    document.addEventListener('visibilitychange', refreshDate);
+    const timer = window.setInterval(refreshDate, 60_000);
+    return () => {
+      window.removeEventListener('focus', refreshDate);
+      document.removeEventListener('visibilitychange', refreshDate);
+      window.clearInterval(timer);
+    };
   }, []);
+
+  useEffect(() => {
+    setState((s) => (s.activeDates.includes(today) ? s : { ...s, activeDates: [...s.activeDates, today] }));
+  }, [today]);
 
   useEffect(() => {
     try {
@@ -166,10 +164,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ProgressContextValue>(() => {
     const records = Object.values(state.cards);
-    const learnedIds = new Set(Object.entries(state.cards).filter(([, r]) => r.learned).map(([id]) => id));
+    const reviewedIds = new Set(Object.entries(state.cards).filter(([, r]) => r.reviewedISO).map(([id]) => id));
     const frequencyIds = new Set(allCards.filter((c) => c.source === 'frequency-list').map((c) => c.id));
+    const practisedIds = new Set(Object.entries(state.cards).filter(([, r]) => practisedOn(r)).map(([id]) => id));
 
-    const today = todayISO();
     const scheduled = Object.entries(state.cards).filter(
       (entry): entry is [string, CardProgress & { dueISO: string }] => !!entry[1].dueISO && KNOWN_IDS.has(entry[0]),
     );
@@ -178,7 +176,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       .sort(([, a], [, b]) => {
         const missedA = a.lastCorrect === false ? 0 : 1;
         const missedB = b.lastCorrect === false ? 0 : 1;
-        return missedA - missedB || a.dueISO.localeCompare(b.dueISO) || (a.box ?? 0) - (b.box ?? 0);
+        const practisedFirst = Number(!!practisedOn(b)) - Number(!!practisedOn(a));
+        return missedA - missedB || practisedFirst || a.dueISO.localeCompare(b.dueISO) || (a.box ?? 0) - (b.box ?? 0);
       })
       .map(([id]) => id);
     const upcoming = scheduled.map(([, r]) => r.dueISO).filter((d) => d > today).sort();
@@ -188,23 +187,68 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         : null;
 
     return {
+      dateISO: today,
       daysActive: state.activeDates.length,
       totalCardsSeen: records.length,
-      totalCardsLearned: learnedIds.size,
+      totalCardsReviewed: reviewedIds.size,
       notebookPagesDigitized: allCards.filter((c) => c.source === 'notebook').length,
-      frequencyListLearned: [...learnedIds].filter((id) => frequencyIds.has(id)).length,
-      frequencyListPractised: Object.keys(state.cards).filter((id) => frequencyIds.has(id)).length,
-      isLearned: (cardId: string) => state.cards[cardId]?.learned ?? false,
+      frequencyListReviewed: [...reviewedIds].filter((id) => frequencyIds.has(id)).length,
+      frequencyListPractised: [...practisedIds].filter((id) => frequencyIds.has(id)).length,
+      isReviewed: (cardId: string) => reviewedIds.has(cardId),
       recordFor: (cardId: string) => state.cards[cardId],
       topicProgress: (topicId: string) => {
         const cards = cardsForTopic(topicId);
-        const done = cards.filter((c) => state.cards[c.id]).length;
-        const learned = cards.filter((c) => state.cards[c.id]?.learned).length;
-        return { total: cards.length, done, learned, finished: cards.length > 0 && done === cards.length };
+        const seen = cards.filter((c) => state.cards[c.id]).length;
+        const practised = cards.filter((c) => practisedIds.has(c.id)).length;
+        const reviewed = cards.filter((c) => reviewedIds.has(c.id)).length;
+        return { total: cards.length, seen, practised, reviewed };
       },
       reviewQueue,
       nextReview,
       activity: state.activity ?? {},
+      a1Progress: state.a1 ?? EMPTY_A1_PROGRESS,
+      completeA1Question: (unit, index, answer) =>
+        setState((s) => {
+          const a1 = s.a1 ?? EMPTY_A1_PROGRESS;
+          const question = A1_UNITS[unit].questions[index];
+          if ((a1.lessons[unit] ?? 0) !== index || !question || !isA1Correct(question, answer)) return s;
+          const kind = question.kind === 'listen' ? 'listening' : question.kind === 'read' ? 'reading' : 'writing';
+          return {
+            ...s,
+            a1: { ...a1, lessons: { ...a1.lessons, [unit]: index + 1 } },
+            activity: {
+              ...s.activity,
+              [kind]: { count: (s.activity?.[kind]?.count ?? 0) + 1, lastISO: todayISO() },
+            },
+          };
+        }),
+      beginA1Checkpoint: () =>
+        setState((s) => {
+          const a1 = s.a1 ?? EMPTY_A1_PROGRESS;
+          if (a1.passedISO || a1.checkpoint || a1NextUnit(a1)) return s;
+          return { ...s, a1: { ...a1, checkpoint: a1NextCheckpoint(a1) } };
+        }),
+      saveA1Answer: (index, answer) =>
+        setState((s) => {
+          const a1 = s.a1;
+          const attempt = a1?.checkpoint;
+          if (!a1 || !attempt || attempt.answers.length !== index) return s;
+          const question = A1_CHECKPOINTS[attempt.version]?.[index];
+          if (!question || !answer.trim()) return s;
+          if (question.kind !== 'write' && !question.options.some((_, i) => String(i) === answer)) return s;
+          return { ...s, a1: { ...a1, checkpoint: { ...attempt, answers: [...attempt.answers, answer.trim()] } } };
+        }),
+      submitA1Checkpoint: () =>
+        setState((s) => {
+          const a1 = s.a1;
+          const attempt = a1?.checkpoint;
+          const result = attempt && scoreA1Checkpoint(attempt);
+          if (!a1 || !attempt || !result) return s;
+          return {
+            ...s,
+            a1: { ...a1, checkpoint: undefined, lastAttempt: attempt, passedISO: result.passed ? todayISO() : undefined },
+          };
+        }),
       a2Progress: state.a2 ?? {},
       grammarProgress: state.grammar ?? EMPTY_GRAMMAR_PROGRESS,
       saveGrammarAttempt: (attempt) => {
@@ -256,7 +300,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
             },
           };
         }),
-      practisedThisWeek: records.filter((r) => r.lastSeenISO >= addDaysISO(-6)).length,
+      practisedThisWeek: records.filter((r) => (practisedOn(r) ?? '') >= addDaysISO(-6)).length,
       restoreRecord: (cardId: string, record: CardProgress | undefined) =>
         setState((s) => {
           const cards = { ...s.cards };
@@ -272,52 +316,23 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
             activity: { ...s.activity, [kind]: { count: (prev?.count ?? 0) + 1, lastISO: todayISO() } },
           };
         }),
-      markSeen: (cardId: string) =>
-        setState((s) => {
-          const prev = s.cards[cardId];
-          return {
-            ...s,
-            cards: {
-              ...s.cards,
-              [cardId]: {
-                seenCount: (prev?.seenCount ?? 0) + 1,
-                correctCount: prev?.correctCount ?? 0,
-                lastSeenISO: todayISO(),
-                learned: prev?.learned ?? false,
-                // First sighting schedules a first review for tomorrow; later sightings leave the schedule alone.
-                box: prev?.box ?? 0,
-                dueISO: prev?.dueISO ?? addDaysISO(1),
-                lastCorrect: prev?.lastCorrect,
-                lapses: prev?.lapses,
-              },
-            },
-          };
-        }),
-      markAnswer: (cardId: string, correct: boolean) =>
-        setState((s) => {
-          const prev = s.cards[cardId] ?? { seenCount: 0, correctCount: 0, lastSeenISO: todayISO(), learned: false };
-          const correctCount = prev.correctCount + (correct ? 1 : 0);
-          // Right: move up a box and wait longer. Wrong: back to box 0, due again today.
-          const box = correct ? Math.min((prev.box ?? 0) + 1, MAX_BOX) : 0;
-          return {
-            ...s,
-            cards: {
-              ...s.cards,
-              [cardId]: {
-                ...prev,
-                correctCount,
-                lastSeenISO: todayISO(),
-                learned: prev.learned || correctCount >= LEARNED_THRESHOLD,
-                box,
-                dueISO: addDaysISO(correct ? REVIEW_INTERVALS[box] : 0),
-                lastCorrect: correct,
-                lapses: (prev.lapses ?? 0) + (correct ? 0 : 1),
-              },
-            },
-          };
-        }),
+      markSeen: (id) =>
+        setState((s) => ({
+          ...s,
+          cards: { ...s.cards, [id]: seeCard(s.cards[id], todayISO(), addDaysISO(1)) },
+        })),
+      markPractice: (id) =>
+        setState((s) => ({
+          ...s,
+          cards: { ...s.cards, [id]: practiseCard(s.cards[id], todayISO(), addDaysISO(1)) },
+        })),
+      markAnswer: (id, correct, context = 'practice') =>
+        setState((s) => ({
+          ...s,
+          cards: { ...s.cards, [id]: gradeCard(s.cards[id], correct, context, todayISO(), addDaysISO) },
+        })),
     };
-  }, [state]);
+  }, [state, today]);
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
 }

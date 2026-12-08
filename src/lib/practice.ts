@@ -1,5 +1,5 @@
 import type { Card } from '../data/types';
-import { normalizeText, textSimilarity } from './voice';
+import { normalizeText } from './voice';
 import { spellOutNumbers, type NumberLang } from './numbers';
 
 export type PracticeDirection = 'en-to-de' | 'de-to-en';
@@ -30,8 +30,6 @@ export function promptAndAnswer(card: Card, direction: PracticeDirection): { pro
   return direction === 'en-to-de' ? { prompt: sentence.en, answer: sentence.de } : { prompt: sentence.de, answer: sentence.en };
 }
 
-export const TYPE_MATCH_THRESHOLD = 0.9;
-
 export interface DiffToken {
   text: string;
   matched: boolean;
@@ -48,11 +46,11 @@ export interface WordDiff {
  * Word-level diff between the expected answer and what the learner typed
  * or said, via longest-common-subsequence over normalized word tokens —
  * shows which words landed, which were missed, and what was said instead,
- * independent of the (more lenient) overall correct/incorrect verdict.
+ * including which particular grammatical form differs.
  */
 export function wordDiff(expectedRaw: string, typedRaw: string, lang: NumberLang = 'de'): WordDiff {
-  const expectedDisplay = expectedRaw.trim().split(/\s+/).filter(Boolean);
-  // Digits in the answer ("7:00") become words first, so each spoken word lines up with its own token.
+  // Expand numbers on both sides before lining up the words.
+  const expectedDisplay = spellOutNumbers(expectedRaw, lang).trim().split(/\s+/).filter(Boolean);
   const typedDisplay = spellOutNumbers(typedRaw, lang).trim().split(/\s+/).filter(Boolean);
   const expectedNorm = expectedDisplay.map((w) => normalizeText(w, lang));
   const typedNorm = typedDisplay.map((w) => normalizeText(w, lang));
@@ -90,12 +88,8 @@ export function wordDiff(expectedRaw: string, typedRaw: string, lang: NumberLang
   };
 }
 
-/** Overall verdict for a typed/spoken answer — lenient (small typos/omissions still pass). */
-export function isCloseEnough(
-  expected: string,
-  actual: string,
-  lang: NumberLang = 'de',
-  threshold = TYPE_MATCH_THRESHOLD,
-): boolean {
-  return textSimilarity(expected, actual, lang) >= threshold;
+/** A model match allows number formatting and punctuation, while preserving the actual words. */
+export function matchesModelAnswer(expected: string, actual: string, lang: NumberLang = 'de'): boolean {
+  const answered = normalizeText(actual, lang);
+  return answered.length > 0 && normalizeText(expected, lang) === answered;
 }

@@ -50,6 +50,7 @@ function buildSeparablePositionDrill(card: VerbCard, prefixPool: string[]): Dril
     promptParts: split,
     options: shuffle([card.prefix, ...otherPrefixes]).map((label) => ({ id: label, label })),
     correctOptionId: card.prefix,
+    cue: card.example.en,
     note: 'The separable prefix goes at the end of the sentence.',
   };
 }
@@ -71,7 +72,7 @@ const vocabCards = allCards.filter((c): c is VocabCard => c.type === 'vocab');
 
 /**
  * "What does „schon“ mean?" — for words with no grammar to drill (adverbs,
- * adjectives, pronouns, …), so studying them can count toward "learned".
+ * adjectives, pronouns, …), so a learner can practise them directly.
  * Wrong options are meanings of other words of the same kind.
  */
 function buildMeaningDrill(card: VocabCard): Drill | null {

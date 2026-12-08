@@ -15,7 +15,7 @@ const NAV: { to: string; label: string; icon: UiIconName }[] = [
 function useIsActive() {
   const { pathname } = useLocation();
   return (to: string) => (
-    to === '/' ? pathname === '/' || pathname.startsWith('/thema') || /^\/(a2|grammatik)(?:\/|$)/.test(pathname) : pathname.startsWith(to)
+    to === '/' ? pathname === '/' || pathname.startsWith('/thema') || /^\/(a1|a2|grammatik)(?:\/|$)/.test(pathname) : pathname.startsWith(to)
   );
 }
 

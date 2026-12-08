@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Icon } from './Icon';
 import { SoundButton } from './SoundButton';
 import type { CefrLevel } from '../data/types';
@@ -10,19 +10,20 @@ export function SentenceFlipCard({
   topicLabel,
   level,
   direction,
+  revealed,
+  onReveal,
 }: {
   sentence: Sentence;
   topicLabel: string;
   level: CefrLevel;
   direction: PracticeDirection;
+  revealed: boolean;
+  onReveal: () => void;
 }) {
-  const [revealed, setRevealed] = useState(false);
-
-  // A new prompt (different sentence, or the direction flipped) should
-  // always start hidden again — don't let a stale reveal carry over.
+  const revealedAnswer = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    setRevealed(false);
-  }, [sentence.de, direction]);
+    if (revealed) revealedAnswer.current?.focus({ preventScroll: true });
+  }, [revealed]);
 
   useEffect(() => {
     if (revealed) return;
@@ -30,12 +31,12 @@ export function SentenceFlipCard({
       if (shouldIgnoreShortcut(event)) return;
       if (event.key === ' ' || event.key === 'Enter') {
         event.preventDefault();
-        setRevealed(true);
+        onReveal();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [revealed]);
+  }, [onReveal, revealed]);
 
   const headline = direction === 'en-to-de' ? sentence.en : sentence.de;
   const sub = direction === 'en-to-de' ? sentence.de : sentence.en;
@@ -61,7 +62,7 @@ export function SentenceFlipCard({
       </div>
 
       {revealed ? (
-        <div className="answer">
+        <div className="answer" ref={revealedAnswer} tabIndex={-1}>
           <div className="answer-text">
             <span className="answer-label">{headlineIsGerman ? 'English' : 'German'}</span>
             <p lang={headlineIsGerman ? 'en' : 'de'}>{sub}</p>
@@ -69,9 +70,9 @@ export function SentenceFlipCard({
           {!headlineIsGerman && <SoundButton text={sentence.de} label={sentence.de} />}
         </div>
       ) : (
-        <button type="button" className="reveal" onClick={() => setRevealed(true)}>
+        <button type="button" className="btn btn-primary gen-reveal" onClick={onReveal}>
           <Icon name="eye" />
-          Think it through, then reveal
+          Reveal answer
           <span className="kbd kbd-hint">Space</span>
         </button>
       )}

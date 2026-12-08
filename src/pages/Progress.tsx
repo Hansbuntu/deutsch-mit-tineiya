@@ -11,26 +11,29 @@ import { topics, TOPIC_GROUP_ORDER, TOPIC_GROUP_LABELS } from '../data/topics';
 import { FREQUENCY_LIST_TARGET } from '../data/cards';
 import { HeroBackdrop } from '../components/HeroBackdrop';
 import { A2_LESSON_IDS, A2_STEPS, a2LessonPath, a2Lessons, a2StepsDone } from '../data/a2Lessons';
-import { articleCaseIds, articleCases } from '../data/grammarLab';
-import { dueArticleReviews } from '../lib/grammarLab';
+import { grammarSkillIds, grammarSkills, isWhichSkill } from '../data/grammarLab';
+import { dueGrammarReviews } from '../lib/grammarLab';
 import { relativeDay } from '../lib/review';
+import { A1_UNIT_IDS } from '../data/a1Course';
+import { a1CompletedCount } from '../lib/a1Course';
 
 export function Progress() {
   const {
     daysActive,
-    totalCardsLearned,
+    totalCardsReviewed,
     practisedThisWeek,
-    frequencyListLearned,
+    frequencyListReviewed,
     frequencyListPractised,
     topicProgress,
+    a1Progress,
     a2Progress,
     grammarProgress,
     reviewQueue,
     nextReview,
   } = useProgress();
   const startedLessons = A2_LESSON_IDS.filter((id) => a2StepsDone(a2Progress[id]) > 0);
-  const practisedCases = articleCaseIds.filter((id) => grammarProgress.attempts.some((attempt) => attempt.skill === id));
-  const dueCases = dueArticleReviews(grammarProgress, todayISO());
+  const practisedForms = grammarSkillIds.filter((id) => grammarProgress.attempts.some((attempt) => attempt.skill === id));
+  const dueForms = dueGrammarReviews(grammarProgress, todayISO());
 
   return (
     <div className="tab-page">
@@ -40,20 +43,20 @@ export function Progress() {
           <span className="eyebrow">Your progress</span>
           <h1 className="title-xl">How far you've come</h1>
           <p className="lede">
-            Quiet numbers, no streaks. A card counts as learned once you've answered it correctly twice.
+            Seeing a card, trying it, and recalling it on a later day are three different steps.
           </p>
         </div>
       </header>
 
       <div className="stats-grid rise-2">
         <div className="surface stat-card stat-hero">
-          <ProgressRing value={frequencyListLearned} secondary={frequencyListPractised} max={FREQUENCY_LIST_TARGET} />
+          <ProgressRing value={frequencyListReviewed} secondary={frequencyListPractised} max={FREQUENCY_LIST_TARGET} />
           <div>
             <div className="stat-value">
-              {frequencyListLearned}
+              {frequencyListReviewed}
               <small> / {FREQUENCY_LIST_TARGET.toLocaleString('en')}</small>
             </div>
-            <p className="stat-label">most common German words learned</p>
+            <p className="stat-label">common words recalled in review</p>
             {frequencyListPractised > 0 && (
               <p className="glance-sub">
                 <span className="glance-swatch" aria-hidden="true" />
@@ -76,8 +79,8 @@ export function Progress() {
             <Icon name="cards" />
           </span>
           <div>
-            <div className="stat-value">{totalCardsLearned}</div>
-            <p className="stat-label">cards learned (answered right twice)</p>
+            <div className="stat-value">{totalCardsReviewed}</div>
+            <p className="stat-label">cards recalled on the first try in a later review</p>
           </div>
         </div>
         <div className="surface stat-card">
@@ -90,6 +93,21 @@ export function Progress() {
           </div>
         </div>
       </div>
+
+      <section className="section" aria-labelledby="a1-progress-title">
+        <header className="section-head">
+          <h2 className="section-title" id="a1-progress-title">A1 path</h2>
+        </header>
+        <Link to="/a1" className="surface left-off-row">
+          <span className="left-off-icon"><Icon name="book-open" /></span>
+          <span className="left-off-copy">
+            <strong>{a1CompletedCount(a1Progress)} of {A1_UNIT_IDS.length} lessons complete</strong>
+            <span>{a1Progress.passedISO ? 'Checkpoint passed · A2 unlocked' :
+              a1Progress.checkpoint ? 'Checkpoint in progress' : 'Pass the checkpoint to unlock A2'}</span>
+          </span>
+          <Icon name="arrow-right" />
+        </Link>
+      </section>
 
       {(reviewQueue.length > 0 || nextReview) && (
         <section className="section" aria-labelledby="review-progress-title">
@@ -134,24 +152,24 @@ export function Progress() {
         </section>
       )}
 
-      {practisedCases.length > 0 && (
+      {practisedForms.length > 0 && (
         <section className="section" aria-labelledby="grammar-progress-title">
           <header className="section-head">
             <h2 className="section-title" id="grammar-progress-title">Grammar Lab</h2>
           </header>
           <div className="surface left-off">
-            {practisedCases.map((id) => {
-              const ready = dueCases.includes(id);
+            {practisedForms.map((id) => {
+              const ready = dueForms.includes(id);
               const independent = grammarProgress.attempts.some(
                 (attempt) => attempt.skill === id && attempt.mode === 'review' && attempt.correct && attempt.firstTry && !attempt.usedHint,
               );
               const due = grammarProgress.due[id];
               const status = ready ? 'Review ready' : due ? `Review scheduled · ${relativeDay(due)}` : independent ? 'Reviewed independently' : 'Practised';
               return (
-                <Link key={id} to={ready ? `/grammatik/review/${id}` : '/grammatik'} className="left-off-row">
+                <Link key={id} to={ready ? `/grammatik/review/${id}` : isWhichSkill(id) ? '/grammatik/which' : '/grammatik'} className="left-off-row">
                   <span className="left-off-icon"><Icon name={independent && !grammarProgress.due[id] ? 'check' : 'target'} /></span>
                   <span className="left-off-copy">
-                    <strong lang="de">{articleCases[id].name} · {articleCases[id].form}</strong>
+                    <strong>{grammarSkills[id].name} · <span lang="de">{grammarSkills[id].form}</span></strong>
                     <span>{status}</span>
                   </span>
                   <Icon name="arrow-right" />
@@ -167,8 +185,9 @@ export function Progress() {
         if (groupTopics.length === 0) return null;
         const groupProgress = groupTopics.map((t) => topicProgress(t.id));
         const groupTotal = groupProgress.reduce((sum, p) => sum + p.total, 0);
-        const groupDone = groupProgress.reduce((sum, p) => sum + p.done, 0);
-        const groupLearned = groupProgress.reduce((sum, p) => sum + p.learned, 0);
+        const groupSeen = groupProgress.reduce((sum, p) => sum + p.seen, 0);
+        const groupPractised = groupProgress.reduce((sum, p) => sum + p.practised, 0);
+        const groupReviewed = groupProgress.reduce((sum, p) => sum + p.reviewed, 0);
 
         return (
           <section key={group} className="section">
@@ -177,36 +196,32 @@ export function Progress() {
                 <h2 className="section-title">{TOPIC_GROUP_LABELS[group]}</h2>
               </div>
               <span className="section-count">
-                {groupDone} of {groupTotal} done · {groupLearned} learned
+                {groupSeen} of {groupTotal} seen · {groupPractised} practised · {groupReviewed} recalled
               </span>
             </header>
             <div className="surface topic-rows">
               {groupTopics.map((topic) => {
-                const { total, done, learned, finished } = topicProgress(topic.id);
+                const { total, seen, practised, reviewed } = topicProgress(topic.id);
                 return (
                   <Link
                     key={topic.id}
                     to={`/thema/${topic.id}`}
-                    className={`topic-row${finished ? ' is-finished' : ''}`}
+                    className="topic-row"
                   >
                     <span className="topic-row-name">
                       <span className="topic-row-icon">
                         <SceneIcon name={topic.icon} />
                       </span>
-                      <span>{topic.name}</span>
-                      {finished && (
-                        <span className="tag tag-sage topic-row-status">
-                          <Icon name="check" />
-                          Finished
-                        </span>
-                      )}
+                      <span className="topic-evidence">
+                        <span>{topic.name}</span>
+                        {practised > 0 && <small>{practised} practised{reviewed > 0 && ` · ${reviewed} recalled`}</small>}
+                      </span>
                     </span>
                     <div className="meter meter-sage">
-                      <span style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+                      <span style={{ width: `${total ? (seen / total) * 100 : 0}%` }} />
                     </div>
                     <span className="topic-row-count">
-                      <strong>{done}</strong> / {total}
-                      {learned > 0 && <small> · {learned} learned</small>}
+                      <strong>{seen}</strong> / {total} seen
                     </span>
                   </Link>
                 );

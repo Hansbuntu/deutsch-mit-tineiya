@@ -126,36 +126,10 @@ export function startListening({
  * In English "o'clock" is dropped, so "at 7" and "at seven o'clock" match.
  */
 export function normalizeText(text: string, lang: NumberLang = 'de'): string {
-  let normalized = spellOutNumbers(text, lang)
+  let normalized = spellOutNumbers(text.normalize('NFC'), lang)
     .toLowerCase()
     .replace(/[.,!?;:'"„“‚‘’]/g, '')
     .replace(/-/g, ' ');
   if (lang === 'en') normalized = normalized.replace(/\boclock\b/g, '');
   return normalized.replace(/\s+/g, ' ').trim();
 }
-
-function levenshtein(a: string, b: string): number {
-  const rows = a.length + 1;
-  const cols = b.length + 1;
-  const d: number[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0));
-  for (let i = 0; i < rows; i++) d[i][0] = i;
-  for (let j = 0; j < cols; j++) d[0][j] = j;
-  for (let i = 1; i < rows; i++) {
-    for (let j = 1; j < cols; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
-    }
-  }
-  return d[rows - 1][cols - 1];
-}
-
-/** 0..1 similarity between two strings (1 = identical after normalizing). */
-export function textSimilarity(a: string, b: string, lang: NumberLang = 'de'): number {
-  const na = normalizeText(a, lang);
-  const nb = normalizeText(b, lang);
-  if (na === nb) return 1;
-  const maxLen = Math.max(na.length, nb.length, 1);
-  return 1 - levenshtein(na, nb) / maxLen;
-}
-
-export const SPOKEN_MATCH_THRESHOLD = 0.82;

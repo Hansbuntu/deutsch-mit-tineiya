@@ -1300,6 +1300,14 @@ svg {
   grid-area: main;
 }
 
+.session-study-action {
+  margin-top: 8px;
+}
+
+.session-study-action .btn {
+  min-height: 44px;
+}
+
 .session-drill {
   grid-area: drill;
 }
@@ -2319,6 +2327,17 @@ svg {
   height: 18px;
 }
 
+.gen-reveal {
+  margin-top: auto;
+  width: 100%;
+  min-height: 48px;
+}
+
+.drill-cue {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+}
+
 .answer {
   margin-top: auto;
   display: flex;
@@ -2450,6 +2469,16 @@ svg {
 
 .diff.bad {
   background: var(--danger-tint);
+}
+
+.diff.comparison .tok.miss {
+  background: var(--gold-tint);
+  color: var(--ink);
+}
+
+.diff.comparison > .diff-meaning {
+  margin-top: 8px;
+  color: var(--ink-2);
 }
 
 .diff-head {
@@ -2720,6 +2749,16 @@ svg {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.topic-evidence {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.topic-evidence small {
+  color: var(--ink-2);
 }
 
 .topic-row-icon {
@@ -3400,7 +3439,7 @@ svg {
   }
 }
 
-/* Topic progress: done / learned / finished (Home tiles, notebook banner, Progress rows) */
+/* Topic progress across Home tiles, the notebook banner, and Progress rows. */
 .tile-status {
   height: 26px;
 }
@@ -3439,7 +3478,7 @@ svg {
   font-size: 12px;
 }
 
-/* Topic page header: "12 of 20 done · 3 learned" / "Finished" */
+/* Topic page header: "12 of 20 seen · 3 practised". */
 .head-status {
   display: inline-flex;
   align-items: center;
@@ -3479,7 +3518,7 @@ svg {
   color: var(--ink-3);
 }
 
-/* "At a glance": words practised (lighter band) under words learned (gold) */
+/* Words practised (lighter band) under words recalled in Review (gold). */
 .ring-secondary {
   stroke: color-mix(in srgb, var(--gold) 35%, var(--bg-sunken));
   transition: stroke-dashoffset 0.8s var(--ease);

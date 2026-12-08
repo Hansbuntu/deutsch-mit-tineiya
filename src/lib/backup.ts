@@ -4,6 +4,7 @@
 // another device. Restoring replaces this device's progress, then reloads.
 
 import { LAST_A2_KEY } from './lastTopic';
+import { practisedOn, type CardProgress } from './cardProgress';
 
 const PROGRESS_KEY = 'deutsch-mit-tineiya:progress:v1';
 const PREF_KEYS = [
@@ -22,7 +23,7 @@ interface SavedProgress {
   version: 1;
   firstUseISO: string;
   activeDates: string[];
-  cards: Record<string, { learned?: boolean }>;
+  cards: Record<string, CardProgress>;
 }
 
 export interface Backup {
@@ -35,7 +36,7 @@ export interface Backup {
 
 export interface BackupSummary {
   cardsPractised: number;
-  cardsLearned: number;
+  cardsReviewed: number;
   daysActive: number;
   exportedAt: string;
 }
@@ -58,8 +59,8 @@ export function createBackup(): Backup | null {
 export function summarize(backup: Backup): BackupSummary {
   const records = Object.values(backup.progress.cards);
   return {
-    cardsPractised: records.length,
-    cardsLearned: records.filter((r) => r.learned).length,
+    cardsPractised: records.filter(practisedOn).length,
+    cardsReviewed: records.filter((r) => r.reviewedISO).length,
     daysActive: backup.progress.activeDates.length,
     exportedAt: backup.exportedAt,
   };
