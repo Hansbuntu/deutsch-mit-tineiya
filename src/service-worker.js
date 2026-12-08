@@ -5,8 +5,7 @@
 // built files and a version, and writes the result to dist/sw.js. It only
 // runs in production builds (see main.tsx).
 //
-// - Pages: network first, so a new deploy shows up straight away; the saved
-//   copy is used only when offline.
+// - Pages: use the active version's saved shell until an update takes over.
 // - App code/styles: cache first (their filenames change whenever they do).
 // - Audio: saved the first time each clip plays, or all at once from the
 //   Progress page. Clips are named by a hash of their text, so a saved clip
@@ -27,19 +26,23 @@ const scoped = (path) => new URL(path, self.registration.scope).href;
 const MATCH = { ignoreVary: true };
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(APP_CACHE).then((cache) => cache.addAll(PRECACHE.map(scoped))));
+  const requests = PRECACHE.map((path) => new Request(scoped(path), { cache: 'reload' }));
+  event.waitUntil(caches.open(APP_CACHE).then((cache) => cache.addAll(requests)));
 });
 
-// The app asks a waiting update to take over when the learner taps Reload (see UpdatePrompt).
 self.addEventListener('message', (event) => {
-  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('app-') && k !== APP_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => {
+        // An open tab may still need a lazy-loaded file from the previous version.
+        const previous = keys.filter((key) => key.startsWith('app-') && key !== APP_CACHE);
+        return Promise.all(previous.slice(0, -1).map((key) => caches.delete(key)));
+      })
       .then(() => self.clients.claim()),
   );
 });
@@ -50,7 +53,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   if (url.origin === self.location.origin) {
-    if (request.mode === 'navigate') event.respondWith(networkFirstPage(request));
+    if (request.mode === 'navigate') event.respondWith(appPage(request));
     else if (url.pathname.includes('/audio/')) event.respondWith(audio(request, url));
     else event.respondWith(cacheFirst(request));
     return;
@@ -60,22 +63,21 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-async function networkFirstPage(request) {
+async function appPage(request) {
   const cache = await caches.open(APP_CACHE);
-  try {
-    const response = await fetch(request);
-    if (response.ok) cache.put(scoped('index.html'), response.clone());
-    return response;
-  } catch {
-    return (await cache.match(scoped('index.html'), MATCH)) ?? Response.error();
-  }
+  return (await cache.match(scoped('index.html'), MATCH)) ?? fetch(request);
 }
 
 async function cacheFirst(request) {
-  const cached = await caches.match(request, MATCH);
+  const cache = await caches.open(APP_CACHE);
+  const cached = await cache.match(request, MATCH);
   if (cached) return cached;
+  if (request.url.startsWith(scoped('assets/'))) {
+    const previousAsset = await caches.match(request, MATCH);
+    if (previousAsset) return previousAsset;
+  }
   const response = await fetch(request);
-  if (response.ok) (await caches.open(APP_CACHE)).put(request, response.clone());
+  if (response.ok) await cache.put(request, response.clone());
   return response;
 }
 

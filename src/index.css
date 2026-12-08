@@ -3406,20 +3406,30 @@ svg {
   color: var(--ink);
 }
 
-.update-toast .icon-btn {
-  width: 36px;
-  height: 36px;
+.update-actions {
+  display: flex;
   flex-shrink: 0;
+  gap: 6px;
 }
 
-.update-toast .icon-btn svg {
-  width: 17px;
-  height: 17px;
+.update-actions .btn, .offline-card > .btn {
+  min-height: 44px;
 }
 
 @media (max-width: 720px) {
   .update-toast {
     bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 400px) {
+  .update-toast {
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+
+  .update-toast p {
+    width: 100%;
   }
 }
 

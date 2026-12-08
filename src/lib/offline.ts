@@ -12,62 +12,124 @@ export function offlineSupported(): boolean {
 
 export function registerServiceWorker() {
   if (!offlineSupported()) return;
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('./sw.js')
-      .then(watchForUpdates)
-      .catch(() => {
-        // No offline mode this visit — the app works exactly the same online.
-      });
-  });
+  const start = () => { void getRegistration().catch(() => {}); };
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true });
 }
 
-// --- updates: a new deploy installs a new worker, which waits until the app reloads ---
-
+let registrationPromise: Promise<ServiceWorkerRegistration> | undefined;
 let waitingWorker: ServiceWorker | null = null;
 const updateListeners = new Set<() => void>();
 
-function watchForUpdates(registration: ServiceWorkerRegistration) {
-  // The very first install has no older version to replace — nothing to announce.
-  const isUpdate = () => navigator.serviceWorker.controller !== null;
-
-  // Waiting already as the app opens: this page came from the network (pages are network
-  // first), so it is the new version — let the new worker take over quietly. Offline, the page
-  // came from the old worker's cache, so the old one stays until next time.
-  if (registration.waiting && isUpdate() && navigator.onLine) {
-    registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-  }
-
-  registration.addEventListener('updatefound', () => {
-    const worker = registration.installing;
-    worker?.addEventListener('statechange', () => {
-      if (worker.state === 'installed' && isUpdate()) {
-        waitingWorker = worker;
-        updateListeners.forEach((listener) => listener());
-      }
-    });
-  });
-
-  // An installed app is resumed rather than reopened, so check for a new version each time it comes back.
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') registration.update().catch(() => {});
-  });
+function syncWaiting(registration: ServiceWorkerRegistration) {
+  // A first install has no existing version to replace.
+  const next = registration.active ? registration.waiting : null;
+  if (next === waitingWorker) return;
+  waitingWorker = next;
+  updateListeners.forEach((listener) => listener());
 }
 
-/** Called when a new version has downloaded while the app is open. Returns an unsubscribe. */
-export function onUpdateReady(listener: () => void): () => void {
+function getRegistration() {
+  registrationPromise ??= navigator.serviceWorker
+    .register(new URL('sw.js', document.baseURI), { updateViaCache: 'none' })
+    .then((registration) => {
+      const sync = () => syncWaiting(registration);
+      const watchInstall = () => registration.installing?.addEventListener('statechange', sync);
+      registration.addEventListener('updatefound', watchInstall);
+      navigator.serviceWorker.addEventListener('controllerchange', sync);
+      watchInstall();
+      sync();
+
+      const check = () => {
+        if (document.visibilityState === 'visible' && navigator.onLine) {
+          void checkForAppUpdate().catch(() => {});
+        }
+      };
+      document.addEventListener('visibilitychange', check);
+      window.addEventListener('online', check);
+      window.addEventListener('pageshow', (event) => { if (event.persisted) check(); });
+      check();
+      return registration;
+    })
+    .catch((error: unknown) => {
+      registrationPromise = undefined;
+      throw error;
+    });
+  return registrationPromise;
+}
+
+export const getWaitingUpdate = () => waitingWorker;
+
+export function subscribeToUpdates(listener: () => void) {
   updateListeners.add(listener);
-  if (waitingWorker) listener();
   return () => {
     updateListeners.delete(listener);
   };
 }
 
-/** Switch to the downloaded version and reload into it. */
-export function applyUpdate() {
-  if (!waitingWorker) return window.location.reload();
-  navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
-  waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+let checkInProgress: Promise<boolean> | undefined;
+
+export function checkForAppUpdate() {
+  checkInProgress ??= (async () => {
+    const registration = await getRegistration();
+    if (!registration.waiting) {
+      if (!navigator.onLine) throw new Error('Offline');
+      await registration.update();
+    }
+    const worker = registration.installing;
+    if (worker) {
+      await new Promise<void>((resolve, reject) => {
+        const timeout = window.setTimeout(() => finish(new Error('Update download timed out')), 30000);
+        const finish = (error?: Error) => {
+          window.clearTimeout(timeout);
+          worker.removeEventListener('statechange', stateChanged);
+          if (error) reject(error);
+          else resolve();
+        };
+        const stateChanged = () => {
+          if (worker.state === 'redundant') finish(new Error('Update could not install'));
+          else if (worker.state !== 'installing') finish();
+        };
+        worker.addEventListener('statechange', stateChanged);
+        stateChanged();
+      });
+    }
+    syncWaiting(registration);
+    return waitingWorker !== null;
+  })().finally(() => { checkInProgress = undefined; });
+  return checkInProgress;
+}
+
+/** Switch to the downloaded version and reload after it takes control. */
+export async function applyUpdate() {
+  const registration = await getRegistration();
+  const worker = registration.waiting;
+  if (worker) {
+    await new Promise<void>((resolve, reject) => {
+      const workers = navigator.serviceWorker;
+      const switched = () => {
+        if (workers.controller !== worker) return;
+        cleanup();
+        resolve();
+      };
+      const cleanup = () => {
+        window.clearTimeout(timeout);
+        workers.removeEventListener('controllerchange', switched);
+      };
+      const timeout = window.setTimeout(() => {
+        cleanup();
+        reject(new Error('Update activation timed out'));
+      }, 12000);
+      workers.addEventListener('controllerchange', switched);
+      try {
+        worker.postMessage({ type: 'SKIP_WAITING' });
+      } catch (error) {
+        cleanup();
+        reject(error);
+      }
+    });
+  }
+  window.location.reload();
 }
 
 const clipUrl = (file: string) => new URL(`audio/${file}`, document.baseURI).href;

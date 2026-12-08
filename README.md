@@ -409,10 +409,8 @@ Leitner system — no streaks, no daily quota:
 `vite.config.ts` that bakes in this build's file list and a version hash.
 Registered from `lib/offline.ts`, production builds only.
 
-- Once visited, every screen opens with no connection. Pages are fetched
-  network-first (a new deploy shows up immediately); code and styles are served
-  from the cache (their filenames change whenever their contents do); Google
-  Fonts are cached too.
+- Once visited, every screen opens with no connection. The active version
+  serves its saved page, code, and styles together. Google Fonts are cached too.
 - Audio clips are saved the first time they play. **Progress → Save all audio**
   downloads all of them (~33 MB) in one go, e.g. before a train ride. Clips
   live in their own cache that survives app updates (their names are content
@@ -420,12 +418,12 @@ Registered from `lib/offline.ts`, production builds only.
   which Safari needs for audio.
 - Cache lookups ignore `Vary` — the preview server sends `Vary: Origin`, and
   without that the browser's module requests never matched the saved copies.
-- **Updates:** a new deploy installs a new worker, which waits. If the app is
-  open when it arrives (an installed app checks each time it's brought back to
-  the front), a "new version is ready — Reload" prompt appears; Reload hands
-  over to the new worker and reloads. If the waiting worker is found as the app
-  opens, the page is already the new version (pages are network-first), so it
-  takes over quietly.
+- **Updates:** the app checks when it opens, comes back to the front, or
+  reconnects. Tap **Update now** when a new version is ready. The app reloads
+  on the same screen and keeps progress, scripts, and offline audio. Tap
+  **Later** to dismiss the prompt, or use **Progress → App updates** to check
+  or apply it manually. A downloaded update can also take effect after all
+  open copies of the app close.
 
 ## Installing the app (PWA)
 

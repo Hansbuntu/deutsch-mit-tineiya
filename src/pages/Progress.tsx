@@ -4,6 +4,7 @@ import { SceneIcon } from '../components/SceneIcon';
 import { ProgressRing } from '../components/ProgressRing';
 import { OfflineAudio } from '../components/OfflineAudio';
 import { InstallApp } from '../components/InstallApp';
+import { AppUpdates } from '../components/UpdatePrompt';
 import { ProgressBackup } from '../components/ProgressBackup';
 import { HowItWorksList } from '../components/HowItWorks';
 import { todayISO, useProgress } from '../lib/progress';
@@ -244,6 +245,7 @@ export function Progress() {
       </section>
 
       <InstallApp />
+      <AppUpdates />
       <OfflineAudio />
 
       <p className="footnote">

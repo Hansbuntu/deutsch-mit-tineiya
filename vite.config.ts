@@ -13,16 +13,20 @@ function serviceWorker(): Plugin {
     name: 'service-worker',
     apply: 'build',
     generateBundle(_options, bundle) {
-      const clips = readdirSync('public/audio').filter((file) => file.endsWith('.mp3'))
+      const clips = readdirSync('public/audio').filter((file) => file.endsWith('.mp3')).sort()
       this.emitFile({ type: 'asset', fileName: 'audio-manifest.json', source: JSON.stringify(clips) })
 
       const built = Object.keys(bundle).filter((file) => !file.endsWith('.map'))
       const icons = readdirSync('public/icons').map((file) => `icons/${file}`)
       const shell = ['./', 'index.html', 'manifest.webmanifest', 'favicon.svg', 'audio-manifest.json', ...icons]
-      const precache = [...new Set([...shell, ...built])]
+      const precache = [...new Set([...shell, ...built])].sort()
       const template = readFileSync('src/service-worker.js', 'utf8')
       // Changes whenever a built file or the worker itself changes, so browsers pick up the new worker.
-      const version = createHash('sha256').update(precache.join('\n')).update(template).update(clips.join()).digest('hex').slice(0, 12)
+      const hash = createHash('sha256').update(precache.join('\n')).update(template).update(clips.join())
+      for (const path of ['index.html', 'public/manifest.webmanifest', 'public/favicon.svg', ...icons.sort().map((file) => `public/${file}`)]) {
+        hash.update(readFileSync(path))
+      }
+      const version = hash.digest('hex').slice(0, 12)
       const source = template
         .replace('__VERSION__', version)
         .replace('__PRECACHE__', JSON.stringify(precache))
