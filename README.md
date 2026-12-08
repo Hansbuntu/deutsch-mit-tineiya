@@ -518,15 +518,15 @@ else — no separate dataset.
   generates sentences from Tineiya's own texts.
 - **Direction:** English → German or German → English.
 - **Mode:**
-  - *Flip* shows only the prompt; **Reveal answer** shows the answer so
+  - *Flip* shows only the prompt. **Think it through, then reveal** shows the answer so
     you can check yourself. The sound button only appears once the German text
     is on screen, so audio can't give away an unrevealed answer.
   - *Type* takes a typed or spoken answer (same mic as speaking practice) and
-    checks whether it matches the model, with a word-by-word comparison.
-    Different translations are recorded as attempts without a grade.
+    gives an overall verdict with a 90% text similarity threshold and a
+    word-by-word comparison.
   - *Listen* is dictation: the German sentence plays (it isn't shown) and you
-    type or say what you heard, checked against the exact normalized German
-    wording, with the English meaning shown afterwards. **Play again** and
+    type or say what you heard. It uses the same check as Type mode and shows
+    the English meaning afterwards. **Play again** and
     **Slower** (70% speed, same pitch) replay it; Try again replays it too.
     Direction doesn't apply.
 - **Generate** picks the next random card; changing level or source also draws

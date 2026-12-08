@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { SoundButton } from './SoundButton';
 import type { CefrLevel } from '../data/types';
-import { wordDiff, matchesModelAnswer, type PracticeDirection, type Sentence } from '../lib/practice';
+import { wordDiff, isCloseEnough, matchesModelAnswer, type PracticeDirection, type Sentence } from '../lib/practice';
 import { startListening, speechRecognitionSupported, type ListenSession } from '../lib/voice';
 import { shouldIgnoreShortcut } from '../lib/keys';
 import { playPronunciation } from '../lib/speech';
@@ -16,7 +16,7 @@ export function TypeCheckCard({
   level,
   direction,
   onGraded,
-  onDifferentTranslation,
+  strictMatch = false,
   audioText,
   listen = false,
 }: {
@@ -25,8 +25,7 @@ export function TypeCheckCard({
   level: CefrLevel;
   direction: PracticeDirection;
   onGraded?: (correct: boolean) => void;
-  /** Translation prompts can have valid alternatives. Record unmatched wording as an ungraded attempt. */
-  onDifferentTranslation?: () => void;
+  strictMatch?: boolean;
   /** What the sound button plays, when it differs from the German answer (e.g. "Tisch" for "der Tisch"). */
   audioText?: string;
   /**
@@ -44,9 +43,9 @@ export function TypeCheckCard({
   const [listening, setListening] = useState(false);
   const micSupported = speechRecognitionSupported();
 
-  const diff = checked ? wordDiff(answer, value, answerLang) : null;
-  const correct = checked && matchesModelAnswer(answer, value, answerLang);
-  const comparison = !listen && !!onDifferentTranslation;
+  const diff = checked ? wordDiff(answer, value, answerLang, strictMatch) : null;
+  const matchesAnswer = strictMatch ? matchesModelAnswer : isCloseEnough;
+  const correct = checked && matchesAnswer(answer, value, answerLang);
 
   // After a miss the learner answers again until it's right; only the first try counts toward progress.
   const [isRetry, setIsRetry] = useState(false);
@@ -55,10 +54,7 @@ export function TypeCheckCard({
   const check = (finalValue: string) => {
     if (!finalValue.trim()) return;
     setChecked(true);
-    if (isRetry) return;
-    const matched = matchesModelAnswer(answer, finalValue, answerLang);
-    if (!matched && comparison) onDifferentTranslation?.();
-    else onGraded?.(matched);
+    if (!isRetry) onGraded?.(matchesAnswer(answer, finalValue, answerLang));
   };
 
   const play = (rate = 1) => playPronunciation(sentence.de, rate);
@@ -205,17 +201,17 @@ export function TypeCheckCard({
           </button>
         </form>
       ) : (
-        <div className={`diff ${correct ? 'ok' : comparison ? 'comparison' : 'bad'}`} role="status">
+        <div className={`diff ${correct ? 'ok' : 'bad'}`} role="status">
           <p className="diff-head">
-            <Icon name={correct ? 'check' : comparison ? 'info' : 'x'} />
+            <Icon name={correct ? 'check' : 'x'} />
             {correct
               ? isRetry
                 ? 'Corrected — now you’ve got it.'
                 : 'Richtig — that works.'
-              : comparison ? 'Compare with the example' : 'The wording differs. Check the highlighted words.'}
+              : strictMatch ? 'The wording differs. Check the highlighted words.' : "Not quite — here's the breakdown"}
           </p>
           <div className="diff-line">
-            <span className="diff-key">{comparison ? 'Example' : 'Answer'}</span>
+            <span className="diff-key">Answer</span>
             <span className="diff-words" lang={toGerman ? 'de' : 'en'}>
               {diff!.expected.map((t, i) => (
                 <span key={i} className={`tok ${t.matched ? 'ok' : 'miss'}`}>
@@ -234,7 +230,6 @@ export function TypeCheckCard({
               ))}
             </span>
           </div>
-          {!correct && comparison && <p className="diff-meaning">Other translations can be valid. This attempt is saved without a grade.</p>}
           {listen && (
             <div className="diff-line">
               <span className="diff-key">Meaning</span>

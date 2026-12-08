@@ -2327,12 +2327,6 @@ svg {
   height: 18px;
 }
 
-.gen-reveal {
-  margin-top: auto;
-  width: 100%;
-  min-height: 48px;
-}
-
 .drill-cue {
   margin: 0 0 12px;
   color: var(--ink-2);
@@ -2469,16 +2463,6 @@ svg {
 
 .diff.bad {
   background: var(--danger-tint);
-}
-
-.diff.comparison .tok.miss {
-  background: var(--gold-tint);
-  color: var(--ink);
-}
-
-.diff.comparison > .diff-meaning {
-  margin-top: 8px;
-  color: var(--ink-2);
 }
 
 .diff-head {

@@ -48,9 +48,9 @@ export interface WordDiff {
  * shows which words landed, which were missed, and what was said instead,
  * including which particular grammatical form differs.
  */
-export function wordDiff(expectedRaw: string, typedRaw: string, lang: NumberLang = 'de'): WordDiff {
-  // Expand numbers on both sides before lining up the words.
-  const expectedDisplay = spellOutNumbers(expectedRaw, lang).trim().split(/\s+/).filter(Boolean);
+export function wordDiff(expectedRaw: string, typedRaw: string, lang: NumberLang = 'de', expandExpectedNumbers = true): WordDiff {
+  const expected = expandExpectedNumbers ? spellOutNumbers(expectedRaw, lang) : expectedRaw;
+  const expectedDisplay = expected.trim().split(/\s+/).filter(Boolean);
   const typedDisplay = spellOutNumbers(typedRaw, lang).trim().split(/\s+/).filter(Boolean);
   const expectedNorm = expectedDisplay.map((w) => normalizeText(w, lang));
   const typedNorm = typedDisplay.map((w) => normalizeText(w, lang));
@@ -86,6 +86,24 @@ export function wordDiff(expectedRaw: string, typedRaw: string, lang: NumberLang
     typed: typedDisplay.map((text, idx) => ({ text, matched: typedMatched[idx] })),
     exact: expectedMatched.every(Boolean) && typedMatched.every(Boolean),
   };
+}
+
+/** The Generator accepts small differences in a typed or dictated answer. */
+export function isCloseEnough(expected: string, actual: string, lang: NumberLang): boolean {
+  const a = normalizeText(expected, lang);
+  const b = normalizeText(actual, lang);
+  if (a === b) return true;
+
+  const distance = Array.from({ length: a.length + 1 }, () => Array.from({ length: b.length + 1 }, () => 0));
+  for (let i = 0; i <= a.length; i++) distance[i][0] = i;
+  for (let j = 0; j <= b.length; j++) distance[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const substitution = a[i - 1] === b[j - 1] ? 0 : 1;
+      distance[i][j] = Math.min(distance[i - 1][j] + 1, distance[i][j - 1] + 1, distance[i - 1][j - 1] + substitution);
+    }
+  }
+  return 1 - distance[a.length][b.length] / Math.max(a.length, b.length) >= 0.9;
 }
 
 /** A model match allows number formatting and punctuation, while preserving the actual words. */

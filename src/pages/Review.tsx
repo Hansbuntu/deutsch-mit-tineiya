@@ -368,6 +368,7 @@ export function Review() {
             topicLabel={topicLabel}
             level={level}
             direction="en-to-de"
+            strictMatch
             onGraded={(correct) => {
               grade(correct);
               setGraded(true);
