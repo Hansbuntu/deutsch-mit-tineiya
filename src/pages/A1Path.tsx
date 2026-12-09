@@ -59,6 +59,7 @@ function Overview() {
               {a1Progress.passedISO ? 'View checkpoint results' : a1Progress.checkpoint ? 'Resume checkpoint' : 'Open checkpoint'} <Icon name="arrow-right" />
             </Link>
           )}
+          <Link to="/a1/essentials" className="btn btn-ghost"><Icon name="library" /> German essentials</Link>
         </div>
       </section>
       <section className="a2-group" aria-labelledby="a1-unit-title">
@@ -139,6 +140,7 @@ function Lesson({ id }: { id: A1UnitId }) {
             <button type="button" className="btn btn-primary" onClick={() => setPractising(true)}>
               {index > 0 ? 'Resume practice' : 'Start practice'} <Icon name="arrow-right" />
             </button>
+            {id === 'numbers-time' && <Link to="/a1/essentials?topic=time" className="btn btn-ghost">Telling the time <Icon name="arrow-right" /></Link>}
           </div>
         </section>
       )}

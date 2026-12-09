@@ -15,6 +15,7 @@ const Review = lazy(() => import('./pages/Review').then((m) => ({ default: m.Rev
 const Words = lazy(() => import('./pages/Words').then((m) => ({ default: m.Words })));
 const ScriptEditor = lazy(() => import('./pages/ScriptEditor').then((m) => ({ default: m.ScriptEditor })));
 const A1Path = lazy(() => import('./pages/A1Path').then((m) => ({ default: m.A1Path })));
+const Essentials = lazy(() => import('./pages/Essentials').then((m) => ({ default: m.Essentials })));
 const A1Checkpoint = lazy(() => import('./pages/A1Path').then((m) => ({ default: m.A1Checkpoint })));
 const A2Path = lazy(() => import('./pages/A2Path').then((m) => ({ default: m.A2Path })));
 const GrammarLab = lazy(() => import('./pages/GrammarLab').then((m) => ({ default: m.GrammarLab })));
@@ -39,6 +40,7 @@ function App() {
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/a1" element={<A1Path />} />
+                <Route path="/a1/essentials" element={<Essentials />} />
                 <Route path="/a1/:unitId" element={<A1Path />} />
                 <Route path="/a1/checkpoint" element={<A1Checkpoint />} />
                 <Route path="/a2" element={<A2Path />} />

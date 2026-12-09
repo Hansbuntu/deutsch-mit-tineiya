@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { SceneIcon } from '../components/SceneIcon';
@@ -93,7 +92,6 @@ function TopicTile({ topic, progress }: { topic: Topic; progress: TopicProgress 
 export function Home() {
   const { dateISO: today, totalCardsSeen, frequencyListPractised, topicProgress, recordFor, activity, a1Progress, a2Progress, grammarProgress, reviewQueue } = useProgress();
   const a2Unlocked = Boolean(a1Progress.passedISO);
-  const browseHeading = useRef<HTMLHeadingElement>(null);
 
   const lastTopic = topicById(getLastTopicId() ?? '');
   const continueTopic = lastTopic ?? topics[0];
@@ -144,28 +142,21 @@ export function Home() {
           <h1 className="display">Practise German</h1>
         </div>
         <TodaysPick key={`${today}-${pathPick?.label ?? 'adaptive'}`} ranked={rankedPicks} todayISO={today} path={pathPick} />
-        <nav className="surface home-choices" aria-label="Other ways to practise">
-          {a2Unlocked && resume && (
+        {a2Unlocked && resume && (
+          <nav className="surface home-choices" aria-label="Resume practice">
             <Link to={resume.href} className="left-off-row">
               <span className="left-off-icon"><Icon name="arrow-right" /></span>
               <span className="left-off-copy"><strong>Continue</strong><span>{resume.title}</span></span>
               <Icon name="chevron-right" />
             </Link>
-          )}
-          <button type="button" className="left-off-row" onClick={() => {
-            browseHeading.current?.focus({ preventScroll: true });
-            browseHeading.current?.scrollIntoView({ block: 'start' });
-          }}>
-            <span className="left-off-icon"><Icon name="library" /></span>
-            <span className="left-off-copy"><strong>Browse practice</strong></span>
-            <Icon name="chevron-right" />
-          </button>
-        </nav>
+          </nav>
+        )}
       </section>
 
       <section className="section" aria-labelledby="home-browse-title">
-        <h2 className="section-title" id="home-browse-title" ref={browseHeading} tabIndex={-1}>Browse practice</h2>
+        <h2 className="section-title" id="home-browse-title">Browse practice</h2>
         <div className="home-study-links">
+          <Link to="/a1/essentials" className="btn btn-ghost home-a2-link"><Icon name="library" /> German essentials</Link>
           <Link to={a2Unlocked ? '/a2' : '/a1'} className="btn btn-ghost home-a2-link">
             <Icon name="book-open" /> {a2Unlocked ? 'View A2 path' : 'View A1 path'}
           </Link>

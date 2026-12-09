@@ -3854,10 +3854,6 @@ textarea {
   text-align: left;
 }
 
-.home-choices .left-off-row + .left-off-row {
-  margin-top: 4px;
-}
-
 @media (max-width: 360px) {
   .header .day-chip {
     display: none;

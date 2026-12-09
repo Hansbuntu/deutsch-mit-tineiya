@@ -16,6 +16,9 @@ import path from 'path';
 
 import { allCards } from '../src/data/cards.ts';
 import { a1AudioTexts } from '../src/data/a1Course.ts';
+import { essentialsAudioTexts } from '../src/data/essentials.ts';
+import { timeAudioTexts } from '../src/data/clockTimes.ts';
+import { everydayNumberAudio } from '../src/data/everydayNumbers.ts';
 import { a2Lessons, makingPlansReply } from '../src/data/a2Lessons.ts';
 import { speakableText, audioKeyForText } from '../src/lib/text.ts';
 import { sentenceOf } from '../src/lib/practice.ts';
@@ -42,6 +45,9 @@ for (const card of allCards) {
   if (sentence?.de.trim()) uniqueTexts.set(audioKeyForText(sentence.de), sentence.de.trim());
 }
 for (const text of a1AudioTexts) uniqueTexts.set(audioKeyForText(text), text);
+for (const text of essentialsAudioTexts) uniqueTexts.set(audioKeyForText(text), text);
+for (const text of timeAudioTexts) uniqueTexts.set(audioKeyForText(text), text);
+for (const text of everydayNumberAudio) uniqueTexts.set(audioKeyForText(text), text);
 for (const lesson of Object.values(a2Lessons)) {
   const text = lesson.listen.german;
   uniqueTexts.set(audioKeyForText(text), text);
