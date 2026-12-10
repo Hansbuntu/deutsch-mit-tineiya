@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -12,11 +13,13 @@ function serviceWorker(): Plugin {
   return {
     name: 'service-worker',
     apply: 'build',
-    generateBundle(_options, bundle) {
+    writeBundle(options, bundle) {
+      const outDir = options.dir ?? 'dist'
       const clips = readdirSync('public/audio').filter((file) => file.endsWith('.mp3')).sort()
-      this.emitFile({ type: 'asset', fileName: 'audio-manifest.json', source: JSON.stringify(clips) })
+      writeFileSync(join(outDir, 'audio-manifest.json'), JSON.stringify(clips))
 
-      const built = Object.keys(bundle).filter((file) => !file.endsWith('.map'))
+      // Vite can remove a chunk after generateBundle. Precache only files actually written.
+      const built = Object.keys(bundle).filter((file) => !file.endsWith('.map') && existsSync(join(outDir, file)))
       const icons = readdirSync('public/icons').map((file) => `icons/${file}`)
       const shell = ['./', 'index.html', 'manifest.webmanifest', 'favicon.svg', 'audio-manifest.json', ...icons]
       const precache = [...new Set([...shell, ...built])].sort()
@@ -30,7 +33,7 @@ function serviceWorker(): Plugin {
       const source = template
         .replace('__VERSION__', version)
         .replace('__PRECACHE__', JSON.stringify(precache))
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source })
+      writeFileSync(join(outDir, 'sw.js'), source)
     },
   }
 }
