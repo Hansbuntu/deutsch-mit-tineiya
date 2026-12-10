@@ -327,6 +327,7 @@ export function Session() {
                     movement or change — gehen, fahren, aufstehen, bleiben — take sein:{' '}
                     <em lang="de">Ich bin nach Hause gegangen.</em>
                   </p>
+                  <Link className="btn btn-ghost" to="/a1/practice/retell">Retell yesterday <Icon name="arrow-right" /></Link>
                 </div>
               </div>
             </aside>

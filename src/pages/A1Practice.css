@@ -1,0 +1,126 @@
+.a1-extra-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.a1-extra-nav .btn {
+  background: var(--surface);
+}
+
+.a1-extra-nav [aria-current='page'] {
+  background: var(--sage-tint);
+  border-color: var(--sage-strong);
+  color: var(--sage-strong);
+}
+
+.a1-tiles, .a1-tile-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.a1-tile-answer {
+  min-height: 64px;
+  padding: 10px;
+  background: var(--bg-sunken);
+  border-radius: var(--r-md);
+  color: var(--ink-2);
+}
+
+.a1-tile-answer .btn {
+  background: var(--surface);
+}
+
+.a1-practice-audio-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.a1-practice-audio-line .sound-btn { flex-shrink: 0; }
+
+.a1-practice-guide { margin-bottom: 16px; }
+
+.a1-practice-guide summary {
+  font-weight: 600;
+  color: var(--sage-strong);
+  cursor: pointer;
+}
+
+.a1-practice-guide table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+}
+
+.a1-practice-guide th, .a1-practice-guide td {
+  padding: 6px 3px;
+  border-bottom: 1px solid var(--line-strong);
+  font-size: clamp(.75rem, 3.1vw, .95rem);
+  text-align: left;
+}
+
+.a2-task .a2-input > select { max-width: 100%; }
+
+.practice-response-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.retell-prompts {
+  margin-top: 12px;
+  padding-inline-start: 24px;
+}
+
+.retell-prompts li + li {
+  margin-top: 8px;
+}
+
+.retell-model li {
+  padding-inline-end: 4px;
+}
+
+.retell-model .sound-btn {
+  margin-inline-start: 6px;
+  vertical-align: middle;
+}
+
+.skill-check-results {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.skill-check-results section {
+  padding: 14px;
+  border-radius: var(--r-md);
+  background: var(--bg-sunken);
+}
+
+.skill-check-results h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 6px;
+}
+
+.skill-check-results h3 span {
+  color: var(--ink-2);
+  font-size: .875rem;
+  font-weight: 400;
+}
+
+.skill-check-results ul {
+  padding-inline-start: 20px;
+  margin-block: 6px;
+}
+
+.skill-check-results a {
+  margin-top: 8px;
+}

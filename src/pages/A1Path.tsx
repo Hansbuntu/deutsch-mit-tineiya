@@ -60,6 +60,8 @@ function Overview() {
             </Link>
           )}
           <Link to="/a1/essentials" className="btn btn-ghost"><Icon name="library" /> German essentials</Link>
+          <Link to="/a1/practice/listen" className="btn btn-ghost"><Icon name="volume" /> Everyday practice</Link>
+          <Link to="/a1/skills-check" className="btn btn-ghost"><Icon name="target" /> Four-skill check</Link>
         </div>
       </section>
       <section className="a2-group" aria-labelledby="a1-unit-title">
@@ -141,6 +143,10 @@ function Lesson({ id }: { id: A1UnitId }) {
               {index > 0 ? 'Resume practice' : 'Start practice'} <Icon name="arrow-right" />
             </button>
             {id === 'numbers-time' && <Link to="/a1/essentials?topic=time" className="btn btn-ghost">Telling the time <Icon name="arrow-right" /></Link>}
+            {id === 'daily-life' && <Link to="/a1/practice/build" className="btn btn-ghost">Build sentences <Icon name="arrow-right" /></Link>}
+            {id === 'messages' && <Link to="/a1/practice/listen" className="btn btn-ghost">Practise appointments <Icon name="arrow-right" /></Link>}
+            {id === 'messages' && <Link to="/a1/practice/write" className="btn btn-ghost">Write a short message <Icon name="arrow-right" /></Link>}
+            {id === 'getting-around' && <Link to="/a1/practice/read" className="btn btn-ghost">Read signs and notices <Icon name="arrow-right" /></Link>}
           </div>
         </section>
       )}
@@ -300,6 +306,7 @@ export function A1Checkpoint() {
           <div className="a2-actions">
             {result.passed ? <Link className="btn btn-primary" to="/a2">Start the A2 path <Icon name="arrow-right" /></Link> :
               <button type="button" className="btn btn-primary" onClick={beginA1Checkpoint}>Try another version <Icon name="arrow-right" /></button>}
+            <Link className="btn btn-ghost" to="/a1/skills-check">Four-skill practice check</Link>
           </div>
         </section>
       ) : (

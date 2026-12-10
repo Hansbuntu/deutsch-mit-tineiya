@@ -87,6 +87,11 @@ function PathOverview() {
           </div>
         </section>
       )}
+      <div className="a2-actions">
+        <Link to="/a2/skills-check" className="btn btn-ghost"><Icon name="target" /> Four-skill check</Link>
+        <Link to="/a1/practice/retell" className="btn btn-ghost"><Icon name="mic" /> Retell yesterday</Link>
+        <Link to="/grammatik/practice/connectors" className="btn btn-ghost"><Icon name="book-open" /> Connect ideas</Link>
+      </div>
       <LessonList label="Everyday situations" ids={everyday} />
       <LessonList label="From your TikTok scripts" ids={A2_SCRIPT_IDS} />
     </div>

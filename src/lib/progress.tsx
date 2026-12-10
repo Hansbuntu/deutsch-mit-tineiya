@@ -6,6 +6,7 @@ import { EMPTY_GRAMMAR_PROGRESS, GRAMMAR_REVIEW_DAYS, recordGrammarAttempt, type
 import { gradeCard, practiseCard, practisedOn, seeCard, type AnswerContext, type CardProgress } from './cardProgress';
 import { A1_CHECKPOINTS, A1_UNITS, type A1UnitId } from '../data/a1Course';
 import { a1NextCheckpoint, a1NextUnit, EMPTY_A1_PROGRESS, isA1Correct, scoreA1Checkpoint, type A1Progress } from './a1Course';
+import { recordSkillCheck, type SkillCheckLevel, type SkillCheckRun, type SkillCheckStep } from '../data/skillCheck';
 
 export type { CardProgress } from './cardProgress';
 
@@ -40,6 +41,7 @@ interface ProgressState {
   a1?: A1Progress;
   a2?: A2Progress;
   grammar?: GrammarProgress;
+  skillChecks?: Partial<Record<SkillCheckLevel, SkillCheckRun>>;
 }
 
 /** Local calendar date as yyyy-mm-dd ("today" should mean the learner's today, not UTC's). */
@@ -120,6 +122,9 @@ interface ProgressContextValue {
   beginA1Checkpoint: () => void;
   saveA1Answer: (index: number, answer: string) => void;
   submitA1Checkpoint: () => void;
+  skillChecks: Partial<Record<SkillCheckLevel, SkillCheckRun>>;
+  saveSkillCheckStep: (level: SkillCheckLevel, step: SkillCheckStep, result: boolean[]) => void;
+  restartSkillCheck: (level: SkillCheckLevel) => void;
   a2Progress: A2Progress;
   openA2Step: (lesson: A2LessonId, skill: A2Skill) => void;
   savePlanningTurn: (result: A2StepResult) => void;
@@ -207,6 +212,18 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       nextReview,
       activity: state.activity ?? {},
       a1Progress: state.a1 ?? EMPTY_A1_PROGRESS,
+      skillChecks: state.skillChecks ?? {},
+      saveSkillCheckStep: (level, step, result) =>
+        setState((s) => {
+          if (level === 'a2' && !s.a1?.passedISO) return s;
+          const previous = s.skillChecks?.[level];
+          const saved = recordSkillCheck(previous, level, step, result, todayISO());
+          return saved === previous ? s : { ...s, skillChecks: { ...s.skillChecks, [level]: saved } };
+        }),
+      restartSkillCheck: (level) =>
+        setState((s) => s.skillChecks?.[level]?.finishedISO ? {
+          ...s, skillChecks: { ...s.skillChecks, [level]: undefined },
+        } : s),
       completeA1Question: (unit, index, answer) =>
         setState((s) => {
           const a1 = s.a1 ?? EMPTY_A1_PROGRESS;

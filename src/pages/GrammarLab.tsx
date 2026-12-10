@@ -36,6 +36,9 @@ export function GrammarLab({ practice = false, lesson = 'articles' }: { practice
         <nav className="grammar-navigation" aria-label="Grammar Lab lessons">
           <Link to="/grammatik" aria-current={which ? undefined : 'page'} className="btn btn-ghost">Cases and articles</Link>
           <Link to="/grammatik/which" aria-current={which ? 'page' : undefined} className="btn btn-ghost">Which one?</Link>
+          <Link to="/grammatik/practice/cases" className="btn btn-ghost">Cases in context</Link>
+          <Link to="/grammatik/practice/modals" className="btn btn-ghost">Modals and negatives</Link>
+          <Link to="/grammatik/practice/connectors" className="btn btn-ghost">Connect ideas</Link>
         </nav>
       )}
       {reviewSkill ? <GrammarReview key={reviewSkill} skill={reviewSkill} backTo={backTo} /> : practice

@@ -15,8 +15,10 @@ const Review = lazy(() => import('./pages/Review').then((m) => ({ default: m.Rev
 const Words = lazy(() => import('./pages/Words').then((m) => ({ default: m.Words })));
 const ScriptEditor = lazy(() => import('./pages/ScriptEditor').then((m) => ({ default: m.ScriptEditor })));
 const A1Path = lazy(() => import('./pages/A1Path').then((m) => ({ default: m.A1Path })));
+const A1Practice = lazy(() => import('./pages/A1Practice').then((m) => ({ default: m.A1Practice })));
 const Essentials = lazy(() => import('./pages/Essentials').then((m) => ({ default: m.Essentials })));
 const A1Checkpoint = lazy(() => import('./pages/A1Path').then((m) => ({ default: m.A1Checkpoint })));
+const SkillCheck = lazy(() => import('./pages/SkillCheck').then((m) => ({ default: m.SkillCheck })));
 const A2Path = lazy(() => import('./pages/A2Path').then((m) => ({ default: m.A2Path })));
 const GrammarLab = lazy(() => import('./pages/GrammarLab').then((m) => ({ default: m.GrammarLab })));
 
@@ -41,12 +43,16 @@ function App() {
                 <Route path="/" element={<Home />} />
                 <Route path="/a1" element={<A1Path />} />
                 <Route path="/a1/essentials" element={<Essentials />} />
+                <Route path="/a1/practice/:activity" element={<A1Practice />} />
                 <Route path="/a1/:unitId" element={<A1Path />} />
                 <Route path="/a1/checkpoint" element={<A1Checkpoint />} />
+                <Route path="/a1/skills-check" element={<SkillCheck key="a1" level="a1" />} />
                 <Route path="/a2" element={<A2Path />} />
                 <Route path="/a2/:lessonId" element={<A2Path />} />
+                <Route path="/a2/skills-check" element={<SkillCheck key="a2" level="a2" />} />
                 <Route path="/grammatik" element={<GrammarLab />} />
                 <Route path="/grammatik/practice" element={<GrammarLab practice />} />
+                <Route path="/grammatik/practice/:activity" element={<A1Practice grammar />} />
                 <Route path="/grammatik/which" element={<GrammarLab lesson="which" />} />
                 <Route path="/grammatik/which/practice" element={<GrammarLab lesson="which" practice />} />
                 <Route path="/grammatik/review/:skill" element={<GrammarLab />} />

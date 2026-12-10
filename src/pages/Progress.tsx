@@ -28,6 +28,7 @@ export function Progress() {
     topicProgress,
     a1Progress,
     a2Progress,
+    skillChecks,
     grammarProgress,
     reviewQueue,
     nextReview,
@@ -108,6 +109,16 @@ export function Progress() {
           </span>
           <Icon name="arrow-right" />
         </Link>
+        <div className="home-study-links">
+          <Link to="/a1/skills-check" className="btn btn-ghost">
+            <Icon name="target" /> {skillChecks.a1?.finishedISO ? 'A1 check results' : skillChecks.a1 ? 'Resume A1 check' : 'A1 four-skill check'}
+          </Link>
+          {a1Progress.passedISO && (
+            <Link to="/a2/skills-check" className="btn btn-ghost">
+              <Icon name="target" /> {skillChecks.a2?.finishedISO ? 'A2 check results' : skillChecks.a2 ? 'Resume A2 check' : 'A2 four-skill check'}
+            </Link>
+          )}
+        </div>
       </section>
 
       {(reviewQueue.length > 0 || nextReview) && (
