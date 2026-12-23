@@ -90,6 +90,18 @@
 }
 .home-collection .tile-title { overflow-wrap: anywhere; }
 .home-collection .tile-actions { flex-wrap: wrap; }
+.deck-links {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0 16px;
+  margin-bottom: 16px;
+}
+.deck-links .left-off-row { display: flex; min-height: 64px; padding: 10px 0; border-radius: 0; }
+.deck-links .left-off-copy { flex: 1; gap: 1px; }
+.deck-links .left-off-icon { flex-shrink: 0; }
+.deck-links .left-off-row + .left-off-row { border-top: 1px solid var(--line); }
+.deck-links .hint { white-space: nowrap; }
 @media (max-width: 900px) {
   .home-shelves { grid-template-columns: minmax(0,1fr); gap: 20px; }
   .home-skills { grid-template-columns: repeat(3,minmax(0,1fr)); }

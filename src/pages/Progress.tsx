@@ -8,7 +8,7 @@ import { AppUpdates } from '../components/UpdatePrompt';
 import { ProgressBackup } from '../components/ProgressBackup';
 import { HowItWorksList } from '../components/HowItWorks';
 import { todayISO, useProgress } from '../lib/progress';
-import { topics, TOPIC_GROUP_ORDER, TOPIC_GROUP_LABELS } from '../data/topics';
+import { topics, LIBRARY_GROUP_ORDER, TOPIC_GROUP_LABELS } from '../data/topics';
 import { FREQUENCY_LIST_TARGET } from '../data/cards';
 import { HeroBackdrop } from '../components/HeroBackdrop';
 import { A2_LESSON_IDS, A2_STEPS, a2LessonPath, a2Lessons, a2StepsDone } from '../data/a2Lessons';
@@ -209,7 +209,7 @@ export function Progress() {
 
       <section className="section" aria-labelledby="breakdown-title">
         <h2 id="breakdown-title" className="section-title">Cards by topic</h2>
-        {TOPIC_GROUP_ORDER.map((group) => {
+        {LIBRARY_GROUP_ORDER.map((group) => {
           const groupTopics = topics.filter((t) => t.group === group);
           if (groupTopics.length === 0) return null;
           const groupProgress = groupTopics.map((t) => topicProgress(t.id));

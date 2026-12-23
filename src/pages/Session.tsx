@@ -34,13 +34,14 @@ export function Session() {
   const { markSeen, markPractice, markAnswer, notebookPagesDigitized, recordFor, topicProgress, logActivity, noteMiss } = useProgress();
 
   // Unseen, then seen without an attempt, then already practised.
-  const deckFor = (id: string) => {
-    const deck = shuffle(cardsForTopic(id));
+  const deckFor = (id: string, exclude?: Set<string>) => {
+    const deck = shuffle(cardsForTopic(id).filter(c => !exclude?.has(c.id)));
     const priority = (id: string) => {
       const record = recordFor(id);
       return !record ? 0 : practisedOn(record) ? 2 : 1;
     };
-    return deck.sort((a, b) => priority(a.id) - priority(b.id));
+    deck.sort((a, b) => priority(a.id) - priority(b.id));
+    return topicById(id)?.group === 'flashcards' ? deck.slice(0, 5) : deck;
   };
 
   const [cards, setCards] = useState(() => deckFor(topicId));
@@ -60,10 +61,14 @@ export function Session() {
   const currentCard = cards[index];
   // Whether the drill for the current card has been answered (its answer stays hidden on the card until then).
   const [answered, setAnswered] = useState(false);
+  const quickRound = topic?.group === 'flashcards';
+  const [revealed, setRevealed] = useState(false);
+  const front = quickRound && !revealed;
   const [studying, setStudying] = useState(false);
   const [usedStudy, setUsedStudy] = useState(false);
   useEffect(() => {
     setAnswered(false);
+    setRevealed(false);
     setStudying(false);
     setUsedStudy(false);
   }, [currentCard?.id]);
@@ -89,11 +94,11 @@ export function Session() {
   );
 
   const drill = useMemo(
-    () => (currentCard ? generateDrillForCard(currentCard, seenVerbsSoFar) : null),
+    () => (currentCard ? generateDrillForCard(currentCard, seenVerbsSoFar, quickRound ? cardsForTopic(topicId) : undefined) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [currentCard?.id],
+    [currentCard?.id, topicId],
   );
-  const showDrill = !!drill && !studying;
+  const showDrill = !!drill && !studying && !front;
   const prefixDrill = drill?.kind === 'separable-position';
 
   if (!topic || cards.length === 0) {
@@ -113,7 +118,10 @@ export function Session() {
   const passage = passageForTopic(topicId);
   const hasSpeakingPractice = hasSpeaking(topicId);
   const restart = () => {
-    setCards(shuffle(cardsForTopic(topicId)));
+    if (quickRound) {
+      const recent = new Set(cards.map(c => c.id));
+      setCards(deckFor(topicId, recent));
+    } else setCards(shuffle(cardsForTopic(topicId)));
     setIndex(0);
   };
 
@@ -129,7 +137,7 @@ export function Session() {
         <div className="page-head-copy">
           <h1 className="title-xl">{topic.name}</h1>
           <p className="muted">
-            {cards.length} cards{topic.tagline ? ` · ${topic.tagline}` : ''}
+            {cards.length} {quickRound ? 'cards per round' : 'cards'}{topic.tagline ? ` · ${topic.tagline}` : ''}
             {progress.seen > 0 && (
               <span className="head-status">
                 {progress.seen} of {progress.total} seen · {progress.practised} practised
@@ -161,7 +169,7 @@ export function Session() {
         )}
       </header>
 
-      {relatedTopics.length > 1 && (
+      {!quickRound && relatedTopics.length > 1 && (
         <div className="chip-row session-chips" role="navigation" aria-label="Related topics">
           {relatedTopics.map((t) => (
             <Link
@@ -183,12 +191,12 @@ export function Session() {
           </div>
           <h2 className="title-lg">Schön gemacht!</h2>
           <p>
-            You’ve reached the end of this deck. You’ve seen {progress.seen} of {progress.total} cards and practised {progress.practised}.
+            {quickRound ? 'Round complete.' : 'You’ve reached the end of this deck.'} You’ve seen {progress.seen} of {progress.total} cards and practised {progress.practised}.
           </p>
           <div className="done-actions">
             <button type="button" className="btn" onClick={restart}>
               <Icon name="refresh" />
-              Go again
+              {quickRound ? 'Next five' : 'Go again'}
             </button>
             <Link to="/" className="btn btn-primary">
               Back to topics
@@ -197,7 +205,7 @@ export function Session() {
           </div>
         </div>
       ) : (
-        <div className={`session-grid${showDrill ? ' has-drill' : ''}`}>
+        <div className={`session-grid${showDrill ? ' has-drill' : ''}${quickRound ? ' quick-round' : ''}`}>
           <div className="session-main">
             <div className="session-progress">
               <div className="meter meter-sage">
@@ -212,17 +220,24 @@ export function Session() {
               <Flashcard
                 key={currentCard.id}
                 card={currentCard}
-                hide={drill && showDrill && !answered ? HIDE_FOR_DRILL[drill.kind] : undefined}
+                hide={front ? 'back' : drill && showDrill && !answered ? HIDE_FOR_DRILL[drill.kind] : undefined}
               />
             )}
-            {drill && (!answered || prefixDrill) && (
+            {front ? <div className="session-study-action">
+              <button type="button" className="btn btn-primary" onClick={() => {
+                setRevealed(true);
+                setStudying(true);
+                setUsedStudy(true);
+              }}>{currentCard.type === 'verb' ? 'Show meaning & forms' : 'Reveal card'}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => setRevealed(true)}>Quiz me</button>
+            </div> : drill && (!answered || prefixDrill) && (
               <div className="session-study-action">
                 <button type="button" className={studying ? 'btn btn-primary' : 'btn btn-ghost'} onClick={() => {
                   setStudying(!studying);
                   setUsedStudy(true);
                   setAnswered(false);
                 }}>
-                  {studying ? 'Try the question' : 'Study this card'}
+                  {studying ? 'Try the question' : quickRound && currentCard.type === 'verb' ? 'See conjugation' : 'Study this card'}
                 </button>
               </div>
             )}
@@ -249,7 +264,7 @@ export function Session() {
               className={`btn ${drill && !answered ? 'btn-ghost' : 'btn-primary'}`}
               onClick={() => setIndex((i) => i + 1)}
             >
-              {drill && !answered ? 'Skip question' : index === cards.length - 1 ? 'Finish' : 'Next'}
+              {front ? 'Skip card' : drill && !answered ? 'Skip question' : index === cards.length - 1 ? 'Finish' : 'Next'}
               <Icon name="arrow-right" />
             </button>
           </div>
@@ -263,10 +278,10 @@ export function Session() {
                   if (firstTry) {
                     if (!correct) noteMiss({
                       group: 'Flashcards · ' + drill.kind.replaceAll('-', ' '),
-                      prompt: drill.promptParts.join(drill.kind === 'meaning' || drill.kind === 'word-order' ? '' : ' ___ '),
+                      prompt: (quickRound && drill.cue ? drill.cue + ' · ' : '') + drill.promptParts.join(drill.kind === 'meaning' || drill.kind === 'word-order' ? '' : ' ___ '),
                       given: drill.options.find(o => o.id === choice)!.label,
                       answer: drill.options.find(o => o.id === drill.correctOptionId)!.label,
-                      why: drill.note || 'Practise the full expression aloud, including the article or verb ending.',
+                      why: drill.note || (quickRound && currentCard.type === 'verb' && currentCard.stemChangeNote) || (quickRound && currentCard.type !== 'sentence' && currentCard.example?.de) || 'Practise the full expression aloud, including the article or verb ending.',
                     });
                     if (usedStudy) markPractice(currentCard.id);
                     else markAnswer(currentCard.id, correct);

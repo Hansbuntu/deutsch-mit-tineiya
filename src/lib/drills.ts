@@ -1,6 +1,7 @@
 import type { Article, Card, Drill, DrillOption, NounCard, SentenceCard, VerbCard, VocabCard } from '../data/types';
 import { allCards } from '../data/cards';
 import { verbs as allVerbs } from '../data/verbs';
+import { persons, personForm, weatherVerb, VERB_DECK, PERSONAL_VERBS } from '../data/verbDeck';
 import { grammarDrillsByCardId } from '../data/grammarDrills';
 import { escapeRegExp, splitOnWord, shuffle } from './text';
 
@@ -10,6 +11,16 @@ function toOptions(labels: string[]): DrillOption[] {
 
 /** Fill-in-the-blank on the conjugated verb form, e.g. "Der Film ___ um 8 Uhr an." */
 function buildConjugationDrill(card: VerbCard): Drill | null {
+  if (card.topicIds.includes(VERB_DECK) || card.topicIds.includes(PERSONAL_VERBS)) {
+    const [key, pronoun] = weatherVerb(card) ? ['erSieEs','es'] as const : shuffle([...persons])[0];
+    const answer = personForm(card,key);
+    const other = [...new Set(persons.map(([k])=>personForm(card,k)))].filter(v => v !== answer);
+    return {
+      id: 'present-' + card.id + '-' + key, kind: 'conjugation', cardId: card.id,
+      promptParts: [pronoun + ' ', ''], cue: card.infinitive + ' · ' + card.translation,
+      options: toOptions(shuffle([answer, ...shuffle(other).slice(0,2)])), correctOptionId: answer,
+    };
+  }
   if (!card.example) return null;
   const entries = Object.entries(card.conjugation) as [string, string][];
   const uniqueValues = [...new Set(entries.map(([, v]) => v))];
@@ -166,7 +177,18 @@ function buildPerfektDrill(card: SentenceCard): Drill | null {
  * verbs already seen earlier in the current session (falls back to the
  * full verb set when the session hasn't seen enough yet).
  */
-export function generateDrillForCard(card: Card, sessionSeenVerbs: VerbCard[]): Drill | null {
+export function generateDrillForCard(card: Card, sessionSeenVerbs: VerbCard[], deck?: Card[]): Drill | null {
+  if (deck && (card.type === 'sentence' || card.type === 'vocab')) {
+    const meaning = (c: Card) => c.type === 'sentence' ? c.en : c.translation;
+    const correct = meaning(card);
+    const others = [...new Set(deck.map(meaning))].filter(value => value !== correct);
+    return {
+      id: 'daily-' + card.id, kind: 'meaning', cardId: card.id,
+      promptParts: [card.type === 'sentence' ? card.de : card.word, ''],
+      options: toOptions(shuffle([correct,...shuffle(others).slice(0,2)])), correctOptionId: correct,
+    };
+  }
+  if (deck && card.type === 'verb') return buildConjugationDrill(card);
   const handAuthored = grammarDrillsByCardId[card.id];
   if (handAuthored) return handAuthored;
   if (card.type === 'verb') {

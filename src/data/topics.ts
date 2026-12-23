@@ -22,6 +22,13 @@ export const topics: Topic[] = [
     group: 'tiktok',
     icon: 'category-color',
   },
+  { id: 'verben', name: '100 common verbs', tagline: 'Present tense', group: 'flashcards', icon: 'category-action' },
+  { id: 'meine-verben', name: 'My daily verbs', tagline: 'Routine, art & video', group: 'flashcards', icon: 'clapperboard' },
+  { id: 'daily-phrases', name: 'Everyday phrases', group: 'flashcards', icon: 'category-communication' },
+  { id: 'daily-nouns', name: 'Nouns & articles', group: 'flashcards', icon: 'shopping-bag' },
+  { id: 'daily-adjectives', name: 'Describing things', group: 'flashcards', icon: 'category-color' },
+  { id: 'daily-time', name: 'Time & place', group: 'flashcards', icon: 'clock' },
+  { id: 'daily-links', name: 'Connecting words', group: 'flashcards', icon: 'puzzle' },
   { id: 'nomen-artikel', name: 'Nouns & Articles', group: 'grammar', icon: 'book' },
   { id: 'alltag-zeit', name: 'Everyday & Time', group: 'grammar', icon: 'clock' },
   { id: 'im-cafe', name: 'At the Café', group: 'grammar', icon: 'coffee-cup' },
@@ -47,6 +54,7 @@ export const topicById = (id: string): Topic | undefined => topics.find((t) => t
 export const groupForTopicId = (topicId: string): TopicGroup | undefined => topicById(topicId)?.group;
 
 export const TOPIC_GROUP_LABELS: Record<TopicGroup, string> = {
+  flashcards: 'Flashcards',
   notebook: 'From your notebook',
   tiktok: 'Your TikTok scripts',
   grammar: 'Grammar & vocabulary',
@@ -54,6 +62,7 @@ export const TOPIC_GROUP_LABELS: Record<TopicGroup, string> = {
 };
 
 export const TOPIC_GROUP_DESCRIPTIONS: Record<TopicGroup, string> = {
+  flashcards: 'Choose a deck. Learn five cards or quiz yourself from memory.',
   notebook: 'Digitized from your handwritten flashcards.',
   tiktok: 'Each script you posted, turned into cards, core sentences and grammar drills.',
   grammar: 'Articles, everyday words, numbers and the most common words in German.',
@@ -61,3 +70,5 @@ export const TOPIC_GROUP_DESCRIPTIONS: Record<TopicGroup, string> = {
 };
 
 export const TOPIC_GROUP_ORDER: TopicGroup[] = ['notebook', 'tiktok', 'grammar', 'a1-sentences'];
+// Flashcards reuse topics from several sources. Keep the sentence source filters separate.
+export const LIBRARY_GROUP_ORDER: TopicGroup[] = ['flashcards', ...TOPIC_GROUP_ORDER];

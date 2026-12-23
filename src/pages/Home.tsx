@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Icon, type UiIconName } from '../components/Icon';
 import { SceneIcon } from '../components/SceneIcon';
-import { topics, topicById, TOPIC_GROUP_DESCRIPTIONS, TOPIC_GROUP_LABELS, TOPIC_GROUP_ORDER } from '../data/topics';
+import { topics, topicById, TOPIC_GROUP_DESCRIPTIONS, TOPIC_GROUP_LABELS, LIBRARY_GROUP_ORDER } from '../data/topics';
 import { A1_UNIT_IDS } from '../data/a1Course';
 import { levelStages } from '../lib/tutor';
 import './Home.css';
@@ -201,7 +201,7 @@ export function Home() {
             <h2 className="section-title" id="home-library-title">Your library</h2>
             <Link to="/skript/neu"><Icon name="plus" /> Add a script</Link>
           </div>
-          {TOPIC_GROUP_ORDER.map(group => {
+          {LIBRARY_GROUP_ORDER.map(group => {
             const items = topics.filter(t => t.group === group);
             if (!items.length) return null;
             const progress = items.map(t => topicProgress(t.id));
@@ -216,15 +216,26 @@ export function Home() {
             return (
               <details className="home-collection" key={group} name="collections">
                 <summary className="shelf-title">
-                  <Icon name={group === 'tiktok' ? 'pencil' : group === 'grammar' ? 'cards' : 'book-open'} />
+                  <Icon name={group === 'tiktok' ? 'pencil' : group === 'grammar' || group === 'flashcards' ? 'cards' : 'book-open'} />
                   <strong>{TOPIC_GROUP_LABELS[group]}</strong>
-                  <span>{seen ? seen + '/' + totalCards + ' seen' : items.length + (group === 'tiktok' ? ' scripts' : ' topics')}</span>
+                  <span>{seen ? seen + '/' + totalCards + ' seen' : items.length + (group === 'tiktok' ? ' scripts' : group === 'flashcards' ? ' decks' : ' topics')}</span>
                   <Icon name="chevron-right" />
                 </summary>
                 <p className="section-desc">{TOPIC_GROUP_DESCRIPTIONS[group]}</p>
-                <div className="topic-grid">
+                {group === 'flashcards' ? <nav className="deck-links" aria-label="Flashcard decks">
+                  {items.map((topic,i) => (
+                    <Link className="left-off-row" key={topic.id} to={'/thema/' + topic.id}>
+                      <span className="left-off-icon"><SceneIcon name={topic.icon} /></span>
+                      <span className="left-off-copy"><strong>{topic.name}</strong>
+                        <span>{progress[i].total} cards{topic.tagline && ' · ' + topic.tagline}</span>
+                      </span>
+                      {progress[i].seen > 0 && <span className="hint">{progress[i].seen} seen</span>}
+                      <Icon name="chevron-right" />
+                    </Link>
+                  ))}
+                </nav> : <div className="topic-grid">
                   {items.map((topic,i) => <TopicTile key={topic.id} topic={topic} progress={progress[i]} />)}
-                </div>
+                </div>}
               </details>
             );
           })}

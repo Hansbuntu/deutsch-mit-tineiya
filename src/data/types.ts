@@ -126,7 +126,7 @@ export interface Passage {
   paragraphs: string[];
 }
 
-export type TopicGroup = 'notebook' | 'tiktok' | 'grammar' | 'a1-sentences';
+export type TopicGroup = 'notebook' | 'tiktok' | 'grammar' | 'a1-sentences' | 'flashcards';
 
 export interface Topic {
   id: string;

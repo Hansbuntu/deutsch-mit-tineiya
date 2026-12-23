@@ -21,6 +21,7 @@ and deploys to GitHub Pages on every push to `main`.
 | Home | `/` | See the goal of your next lesson and choose 5, 15 or 30 minutes. Use the path for course lessons, the map for individual topics, and Your library for scripts and flashcards. |
 | Guided lesson | `/learn` | Resume from the last completed step. All lengths are approximate. A short session includes one path exercise. Longer sessions include conversations and more path work. |
 | Learning map | `/learn/map` | 13 topics and a skills check per level. Change an example, identify the meaning and build a reply. Type a reply independently in two later scheduled reviews for Confident. |
+| Flashcards | `/thema/verben`, `/thema/meine-verben`, `/thema/daily-*` | Choose from seven decks of practical German. Study five cards at a time or try the quiz from memory. |
 | Mistake notebook | `/learn/mistakes` | Rebuild missed sentences, replay listening prompts and retry choices. A first-try correction on a later review day clears the entry. |
 | Weekly challenge | `/learn/weekly` | From Review, listen to or read a fresh message, check its meaning and reply in German. Each level has 13 situations. The next one opens on Monday. |
 | Flashcard session | `/thema/:topicId` | Image-first cards (noun article badge, separable-verb prefix highlighted in the example sentence, DE + EN example, sound button). Verbs, nouns, and the core sentences with a grammar drill also get a multiple-choice drill built from the card just shown; other cards show the card alone. |
@@ -53,6 +54,10 @@ The **skills check** asks for a short written phrase and a spoken phrase before 
 The check saves completed sections, multiple-choice selections, phrase results and the last comparison locally and in progress backups. Free writing and speech transcripts from the check stay on screen only. The next guided lesson at that level uses one existing step for a skill that needs practice. A missed short phrase can also return in the notebook.
 
 **Sentence practice** starts with word tiles and moves to independent replies. A first-word hint is available early on. Using help during a recall leaves it due for another try. Eight conversations each have two alternating follow-up questions. The weekly challenge draws from separate messages and favours familiar topics and skills that need practice. It saves the current step and whether you used help.
+
+**Home → Your library → Flashcards** offers the first 100 verbs in the app’s frequency list and 35 more for daily routines, art and making videos. Five more decks cover everyday phrases, nouns and articles, descriptions, time and place, and connecting words. Cards shared with other topics keep their original IDs and review history. The next round prioritises unseen cards and excludes the previous five.
+
+In **Words**, search for *fährst* to find *fahren*. Open the row for the present tense. Tables include separated prefixes and reflexive pronouns. Weather verbs show the everyday *es* form. Verb forms live in `src/data/verbDeck.ts` and the daily selections in `src/data/everyday.ts`.
 
 **Guided lessons** use browser progress to mix due recalls, recently missed questions and new topics. The learning map reflects performance on the new exercises. Existing path progress stays separate. The notebook stores up to 80 recent corrections locally, including short typed answers to model-based exercises. Backups include this history. A correction seen with help returns tomorrow. The time options change the amount of practice without imposing a countdown.
 
@@ -111,17 +116,18 @@ toward scoring. A successful retry in Review schedules another try for tomorrow.
 
 ## Content
 
-1,280 cards in 16 topics:
+The library contains 1,314 distinct cards across 23 topics.
 
 | Group | Topics | Cards |
 |---|---|---|
+| Flashcards | Two verb decks and five everyday decks | 235 cards, including 201 shared with other topics |
 | From your notebook | Separable Verbs | 15 |
 | Your TikTok scripts | Mein Tag, Mein Zuhause, Über mich, Mein Leben | 63 vocabulary cards + 20 sentences (5 per script) |
 | Grammar & vocabulary | Nouns & Articles, Everyday & Time, At the Café, Numbers, Past Tense (Perfekt), Top 1000 Words | 50 curated + 32 Perfekt sentences + 1,000 frequency-list words |
 | Common A1 sentences | Greetings & Introductions, Time & Daily Life, Asking Questions, Shopping & Ordering, Directions | 100 sentences (20 each) |
 
-1,260 of the 1,280 cards carry a full sentence, which is the pool the
-practice generator draws from (448 at A1, 812 at A2 — see
+1,294 of the 1,314 cards carry a full sentence, which is the pool the
+practice generator draws from (464 at A1, 830 at A2 — see
 [Practice generator](#practice-generator)).
 
 ## Stack
@@ -530,7 +536,7 @@ else — no separate dataset.
 
 - **Pool:** only cards that have a real sentence — a `SentenceCard`, or any
   card with a hand-written `example` (`sentenceOf()` in `lib/practice.ts`).
-  Bare words never appear. That's 1,260 cards today.
+  Bare words never appear. That's 1,294 cards today.
 - **Level (All / A1 / A2):** derived, not stored — `cardLevel()` in
   `lib/level.ts` uses `frequencyRank` for the frequency list (rank ≤250 → A1,
   otherwise A2) and treats all other content as A1. This is an approximation,

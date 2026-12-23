@@ -2,6 +2,7 @@ import type { Card } from '../data/types';
 import { Icon } from './Icon';
 import { SceneIcon } from './SceneIcon';
 import { SoundButton } from './SoundButton';
+import { VerbForms } from './VerbForms';
 import { splitOnWord, speakableText } from '../lib/text';
 import { seenBeforeInfo } from '../lib/repeats';
 
@@ -31,7 +32,7 @@ function HighlightedSentence({ text, highlight }: { text: string; highlight?: st
  * - 'example': the German example sentence, the drill's own sentence (conjugation)
  * - 'sentence': the German sentence itself, which is the answer (word-order drill)
  */
-export type FlashcardHide = 'meaning' | 'article' | 'example' | 'sentence';
+export type FlashcardHide = 'meaning' | 'article' | 'example' | 'sentence' | 'back';
 
 export function Flashcard({ card, hide }: { card: Card; hide?: FlashcardHide }) {
   const word = speakableText(card);
@@ -68,7 +69,7 @@ export function Flashcard({ card, hide }: { card: Card; hide?: FlashcardHide }) 
 
             <div className="headword-line">
               {card.type === 'noun' &&
-                (hide === 'article' ? (
+                (hide === 'article' || hide === 'back' ? (
                   <span className="article-badge article-hidden" aria-label="Article hidden until you answer">
                     ?
                   </span>
@@ -88,7 +89,7 @@ export function Flashcard({ card, hide }: { card: Card; hide?: FlashcardHide }) 
               )}
             </div>
 
-            {hide === 'meaning' ? (
+            {hide === 'back' ? null : hide === 'meaning' ? (
               <p className="translation translation-hidden">Answer the question to see the meaning</p>
             ) : (
               translation(card) && <p className="translation">{translation(card)}</p>
@@ -97,7 +98,7 @@ export function Flashcard({ card, hide }: { card: Card; hide?: FlashcardHide }) 
           {hide !== 'sentence' && <SoundButton text={word} label={word} />}
         </div>
 
-        {!isSentence && card.example && hide !== 'article' && (
+        {!isSentence && card.example && hide !== 'article' && hide !== 'back' && (
           <div className="example">
             {hide === 'example' ? (
               <p className="example-de example-hidden">Answer the question to see the German sentence</p>
@@ -109,6 +110,10 @@ export function Flashcard({ card, hide }: { card: Card; hide?: FlashcardHide }) 
             {hide !== 'meaning' && <p className="example-en">{card.example.en}</p>}
           </div>
         )}
+        {card.type === 'noun' && !hide && card.plural && (
+          <p className="muted">Plural · <span lang="de">{card.plural}</span></p>
+        )}
+        {card.type === 'verb' && !hide && <VerbForms card={card} />}
       </div>
     </article>
   );

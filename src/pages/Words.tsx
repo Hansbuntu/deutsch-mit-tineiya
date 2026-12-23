@@ -8,6 +8,9 @@ import { cardLevel } from '../lib/level';
 import { useProgress } from '../lib/progress';
 import { escapeRegExp, speakableText } from '../lib/text';
 import { HeroBackdrop } from '../components/HeroBackdrop';
+import { Link } from 'react-router-dom';
+import { VerbForms } from '../components/VerbForms';
+import { verbFor, VERB_DECK } from '../data/verbDeck';
 
 type Filter = 'all' | Article | 'verb' | 'other';
 type Sort = 'common' | 'az';
@@ -22,6 +25,7 @@ interface WordEntry {
   rank: number;
   audio: string;
   example?: ExampleSentence;
+  verb?: ReturnType<typeof verbFor>;
   /** Lower-cased, umlaut-folded German + English, for search. */
   haystack: string;
   foldedWord: string;
@@ -47,6 +51,7 @@ function fold(text: string): string {
 function toEntry(card: Exclude<Card, { type: 'sentence' }>): WordEntry {
   const word = card.type === 'verb' ? card.infinitive : card.word;
   const article = card.type === 'noun' ? card.article : undefined;
+  const verb = verbFor(card);
   return {
     id: card.id,
     word,
@@ -59,7 +64,8 @@ function toEntry(card: Exclude<Card, { type: 'sentence' }>): WordEntry {
     rank: card.source === 'frequency-list' && card.frequencyRank ? card.frequencyRank : Number.MAX_SAFE_INTEGER,
     audio: speakableText(card),
     example: card.example,
-    haystack: fold(`${article ?? ''} ${word} ${card.translation}`),
+    verb,
+    haystack: fold(`${article ?? ''} ${word} ${card.translation} ${verb ? Object.values(verb.conjugation).join(' ') : ''}`),
     foldedWord: fold(word),
     foldedTranslation: fold(card.translation),
   };
@@ -203,6 +209,7 @@ export function Words() {
 
       <p className="words-count on-waves" aria-live="polite">
         {results.length.toLocaleString('en')} {results.length === 1 ? 'word' : 'words'}
+        {filter === 'verb' && <Link className="btn btn-sm" to={'/thema/'+VERB_DECK}>Verb flashcards <Icon name="arrow-right" /></Link>}
       </p>
 
       {results.length === 0 ? (
@@ -220,8 +227,8 @@ export function Words() {
                     type="button"
                     className="word-toggle"
                     onClick={() => setOpenId(open ? null : e.id)}
-                    aria-expanded={e.example ? open : undefined}
-                    disabled={!e.example}
+                    aria-expanded={e.example || e.verb ? open : undefined}
+                    disabled={!e.example && !e.verb}
                   >
                     <span className="word-de" lang="de">
                       {e.article && <span className={`word-article article-${e.article}`}>{e.article}</span>}
@@ -245,6 +252,7 @@ export function Words() {
                     <span>{e.example.en}</span>
                   </p>
                 )}
+                {open && e.verb && <VerbForms card={e.verb} />}
               </li>
             );
           })}
