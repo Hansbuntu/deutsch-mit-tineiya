@@ -1,4 +1,5 @@
 import type { Card, ConjugationSet, IconName, VerbCard } from './types';
+import { pastByVerb, pastForm, type Tense } from './verbPast';
 
 export const VERB_DECK = 'verben';
 export const PERSONAL_VERBS = 'meine-verben';
@@ -141,8 +142,8 @@ regular('fotografieren','category-nature');
 regular('verbringen','clock');
 regular('teilen','phone');
 
-export function weatherVerb(card: VerbCard) {
-  return card.infinitive === 'regnen' || card.infinitive === 'schneien';
+export function impersonalVerb(card: VerbCard) {
+  return ['regnen','schneien','passieren'].includes(card.infinitive);
 }
 
 export function verbFor(card: Card): VerbCard | undefined {
@@ -183,8 +184,9 @@ export const extraVerbs = [
   extra('posten','to post online','phone','Jeden Freitag poste ich ein neues Video.','Every Friday I post a new video.'),
 ];
 
-export function personForm(card: VerbCard, key: keyof ConjugationSet) {
-  const reflexive = card.infinitive.startsWith('sich ')
+export function personForm(card: VerbCard, key: keyof ConjugationSet, tense: Tense = 'present') {
+  const reflexive = card.infinitive.startsWith('sich ') || card.infinitive === 'fühlen'
     ? {ich:'mich',du:'dich',erSieEs:'sich',wir:'uns',ihr:'euch',sieSie:'sich'}[key] : undefined;
+  if (tense === 'past') return pastForm(pastByVerb[card.infinitive], key, reflexive);
   return [card.conjugation[key],reflexive,card.prefix].filter(Boolean).join(' ');
 }

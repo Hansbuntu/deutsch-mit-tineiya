@@ -22,7 +22,7 @@ export const topics: Topic[] = [
     group: 'tiktok',
     icon: 'category-color',
   },
-  { id: 'verben', name: '100 common verbs', tagline: 'Present tense', group: 'flashcards', icon: 'category-action' },
+  { id: 'verben', name: '100 common verbs', tagline: 'Present & past', group: 'flashcards', icon: 'category-action' },
   { id: 'meine-verben', name: 'My daily verbs', tagline: 'Routine, art & video', group: 'flashcards', icon: 'clapperboard' },
   { id: 'daily-phrases', name: 'Everyday phrases', group: 'flashcards', icon: 'category-communication' },
   { id: 'daily-nouns', name: 'Nouns & articles', group: 'flashcards', icon: 'shopping-bag' },

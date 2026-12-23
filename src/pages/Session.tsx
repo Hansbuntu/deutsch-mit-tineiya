@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { Flashcard, type FlashcardHide } from '../components/Flashcard';
+import { TenseSwitch, VerbExample } from '../components/VerbForms';
+import { pastByVerb, pastTip, type Tense } from '../data/verbPast';
 import { DrillPanel } from '../components/DrillPanel';
 import { topics, topicById, TOPIC_GROUP_LABELS } from '../data/topics';
 import { cardsForTopic } from '../data/cards';
@@ -46,6 +48,7 @@ export function Session() {
 
   const [cards, setCards] = useState(() => deckFor(topicId));
   const [index, setIndex] = useState(0);
+  const [tense,setTense] = useState<Tense>('present');
   const deckTopic = useRef(topicId);
 
   useEffect(() => {
@@ -53,6 +56,7 @@ export function Session() {
     // Only re-deal when switching topics — re-dealing on first render would mark an unseen card as seen.
     if (deckTopic.current === topicId) return;
     deckTopic.current = topicId;
+    setTense('present');
     setCards(deckFor(topicId));
     setIndex(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,9 +98,9 @@ export function Session() {
   );
 
   const drill = useMemo(
-    () => (currentCard ? generateDrillForCard(currentCard, seenVerbsSoFar, quickRound ? cardsForTopic(topicId) : undefined) : null),
+    () => (currentCard ? generateDrillForCard(currentCard, seenVerbsSoFar, quickRound ? cardsForTopic(topicId) : undefined, tense) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [currentCard?.id, topicId],
+    [currentCard?.id, topicId, tense],
   );
   const showDrill = !!drill && !studying && !front;
   const prefixDrill = drill?.kind === 'separable-position';
@@ -216,10 +220,22 @@ export function Session() {
               </span>
             </div>
 
+            {currentCard.type === 'verb' && pastByVerb[currentCard.infinitive] && (
+              <TenseSwitch tense={tense} change={next => {
+                if (next === tense) return;
+                setTense(next);
+                if (answered) {
+                  setAnswered(false);
+                  setStudying(true);
+                  setUsedStudy(true);
+                }
+              }} />
+            )}
             {(!prefixDrill || studying) && (
               <Flashcard
                 key={currentCard.id}
                 card={currentCard}
+                tense={tense}
                 hide={front ? 'back' : drill && showDrill && !answered ? HIDE_FOR_DRILL[drill.kind] : undefined}
               />
             )}
@@ -278,10 +294,11 @@ export function Session() {
                   if (firstTry) {
                     if (!correct) noteMiss({
                       group: 'Flashcards · ' + drill.kind.replaceAll('-', ' '),
-                      prompt: (quickRound && drill.cue ? drill.cue + ' · ' : '') + drill.promptParts.join(drill.kind === 'meaning' || drill.kind === 'word-order' ? '' : ' ___ '),
+                      prompt: ((quickRound || tense === 'past') && drill.cue ? drill.cue + ' · ' : '') + drill.promptParts.join(drill.kind === 'meaning' || drill.kind === 'word-order' ? '' : ' ___ '),
                       given: drill.options.find(o => o.id === choice)!.label,
                       answer: drill.options.find(o => o.id === drill.correctOptionId)!.label,
-                      why: drill.note || (quickRound && currentCard.type === 'verb' && currentCard.stemChangeNote) || (quickRound && currentCard.type !== 'sentence' && currentCard.example?.de) || 'Practise the full expression aloud, including the article or verb ending.',
+                      why: tense === 'past' && currentCard.type === 'verb' ? pastTip(pastByVerb[currentCard.infinitive])
+                        : drill.note || (quickRound && currentCard.type === 'verb' && currentCard.stemChangeNote) || (quickRound && currentCard.type !== 'sentence' && currentCard.example?.de) || 'Practise the full expression aloud, including the article or verb ending.',
                     });
                     if (usedStudy) markPractice(currentCard.id);
                     else markAnswer(currentCard.id, correct);
@@ -311,10 +328,12 @@ export function Session() {
               so nothing above the drill grows while you read the feedback. */}
           {drill && answered && currentCard.type !== 'sentence' && currentCard.example && (
             <div className="session-example example rise">
+              {currentCard.type === 'verb' ? <VerbExample card={currentCard} tense={tense} /> : <>
               <p className="example-de" lang="de">
                 {currentCard.example.de}
               </p>
               <p className="example-en">{currentCard.example.en}</p>
+              </>}
             </div>
           )}
 

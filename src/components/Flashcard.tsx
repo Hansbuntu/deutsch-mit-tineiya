@@ -2,7 +2,8 @@ import type { Card } from '../data/types';
 import { Icon } from './Icon';
 import { SceneIcon } from './SceneIcon';
 import { SoundButton } from './SoundButton';
-import { VerbForms } from './VerbForms';
+import { VerbExample, VerbForms } from './VerbForms';
+import { pastByVerb, type Tense } from '../data/verbPast';
 import { splitOnWord, speakableText } from '../lib/text';
 import { seenBeforeInfo } from '../lib/repeats';
 
@@ -34,12 +35,12 @@ function HighlightedSentence({ text, highlight }: { text: string; highlight?: st
  */
 export type FlashcardHide = 'meaning' | 'article' | 'example' | 'sentence' | 'back';
 
-export function Flashcard({ card, hide }: { card: Card; hide?: FlashcardHide }) {
+export function Flashcard({ card, hide, tense = 'present' }: { card: Card; hide?: FlashcardHide; tense?: Tense }) {
   const word = speakableText(card);
   const highlight =
     card.type === 'verb' && card.separable ? card.prefix : card.type === 'sentence' ? card.emphasis : undefined;
   const isSentence = card.type === 'sentence';
-  const isSeparable = card.type === 'verb' && card.separable;
+  const isSeparable = card.type === 'verb' && card.separable && tense === 'present';
   const seenBefore = seenBeforeInfo(card);
 
   return (
@@ -98,7 +99,9 @@ export function Flashcard({ card, hide }: { card: Card; hide?: FlashcardHide }) 
           {hide !== 'sentence' && <SoundButton text={word} label={word} />}
         </div>
 
-        {!isSentence && card.example && hide !== 'article' && hide !== 'back' && (
+        {card.type === 'verb' && !hide ? (
+          <div className="example"><VerbExample card={card} tense={tense} /></div>
+        ) : !isSentence && card.example && hide !== 'article' && hide !== 'back' && (
           <div className="example">
             {hide === 'example' ? (
               <p className="example-de example-hidden">Answer the question to see the German sentence</p>
@@ -107,13 +110,14 @@ export function Flashcard({ card, hide }: { card: Card; hide?: FlashcardHide }) 
                 <HighlightedSentence text={card.example.de} highlight={highlight} />
               </p>
             )}
-            {hide !== 'meaning' && <p className="example-en">{card.example.en}</p>}
+            {hide !== 'meaning' && <p className="example-en">{card.type === 'verb' && tense === 'past'
+              ? pastByVerb[card.infinitive].example.en : card.example.en}</p>}
           </div>
         )}
         {card.type === 'noun' && !hide && card.plural && (
           <p className="muted">Plural · <span lang="de">{card.plural}</span></p>
         )}
-        {card.type === 'verb' && !hide && <VerbForms card={card} />}
+        {card.type === 'verb' && !hide && <VerbForms card={card} tense={tense} />}
       </div>
     </article>
   );

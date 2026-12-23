@@ -1,7 +1,8 @@
 import type { Article, Card, Drill, DrillOption, NounCard, SentenceCard, VerbCard, VocabCard } from '../data/types';
 import { allCards } from '../data/cards';
 import { verbs as allVerbs } from '../data/verbs';
-import { persons, personForm, weatherVerb, VERB_DECK, PERSONAL_VERBS } from '../data/verbDeck';
+import { persons, personForm, impersonalVerb, VERB_DECK, PERSONAL_VERBS } from '../data/verbDeck';
+import type { Tense } from '../data/verbPast';
 import { grammarDrillsByCardId } from '../data/grammarDrills';
 import { escapeRegExp, splitOnWord, shuffle } from './text';
 
@@ -10,15 +11,18 @@ function toOptions(labels: string[]): DrillOption[] {
 }
 
 /** Fill-in-the-blank on the conjugated verb form, e.g. "Der Film ___ um 8 Uhr an." */
-function buildConjugationDrill(card: VerbCard): Drill | null {
-  if (card.topicIds.includes(VERB_DECK) || card.topicIds.includes(PERSONAL_VERBS)) {
-    const [key, pronoun] = weatherVerb(card) ? ['erSieEs','es'] as const : shuffle([...persons])[0];
-    const answer = personForm(card,key);
-    const other = [...new Set(persons.map(([k])=>personForm(card,k)))].filter(v => v !== answer);
+function buildConjugationDrill(card: VerbCard, tense: Tense = 'present'): Drill | null {
+  if (tense === 'past' || card.topicIds.includes(VERB_DECK) || card.topicIds.includes(PERSONAL_VERBS)) {
+    const [key, pronoun] = impersonalVerb(card)
+      ? ['erSieEs','es'] as const : shuffle([...persons])[0];
+    const answer = personForm(card,key,tense);
+    const other = [...new Set(persons.map(([k])=>personForm(card,k,tense)))].filter(v => v !== answer);
+    const wrong = shuffle(other).slice(0,2);
+    if (tense === 'past') wrong[1] = personForm(card,key);
     return {
-      id: 'present-' + card.id + '-' + key, kind: 'conjugation', cardId: card.id,
-      promptParts: [pronoun + ' ', ''], cue: card.infinitive + ' · ' + card.translation,
-      options: toOptions(shuffle([answer, ...shuffle(other).slice(0,2)])), correctOptionId: answer,
+      id: tense + '-' + card.id + '-' + key, kind: 'conjugation', cardId: card.id,
+      promptParts: [pronoun + ' ', ''], cue: (tense === 'past' ? 'Past · ' : '') + card.infinitive + ' · ' + card.translation,
+      options: toOptions(shuffle([answer, ...wrong])), correctOptionId: answer,
     };
   }
   if (!card.example) return null;
@@ -177,7 +181,8 @@ function buildPerfektDrill(card: SentenceCard): Drill | null {
  * verbs already seen earlier in the current session (falls back to the
  * full verb set when the session hasn't seen enough yet).
  */
-export function generateDrillForCard(card: Card, sessionSeenVerbs: VerbCard[], deck?: Card[]): Drill | null {
+export function generateDrillForCard(card: Card, sessionSeenVerbs: VerbCard[], deck?: Card[], tense: Tense = 'present'): Drill | null {
+  if (card.type === 'verb' && tense === 'past') return buildConjugationDrill(card,tense);
   if (deck && (card.type === 'sentence' || card.type === 'vocab')) {
     const meaning = (c: Card) => c.type === 'sentence' ? c.en : c.translation;
     const correct = meaning(card);

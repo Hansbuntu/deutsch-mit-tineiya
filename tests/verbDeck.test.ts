@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { allCards, cardsForTopic } from '../src/data/cards';
 import { topics } from '../src/data/topics';
-import { VERB_DECK, PERSONAL_VERBS, persons, personForm, weatherVerb } from '../src/data/verbDeck';
+import { VERB_DECK, PERSONAL_VERBS, persons, personForm, impersonalVerb } from '../src/data/verbDeck';
+import { pastByVerb } from '../src/data/verbPast';
 import { verbs } from '../src/data/verbs';
 import { audioKeyForText, speakableText } from '../src/lib/text';
 import { generateDrillForCard } from '../src/lib/drills';
@@ -23,7 +24,7 @@ test('the verb deck reuses word progress and gives six present forms and a valid
     for(const [key] of persons) assert.ok(card.conjugation[key],card.infinitive);
     const quiz = generateDrillForCard(card,[],deck);
     assert.ok(quiz && quiz.kind==='conjugation');
-    const person = weatherVerb(card) ? persons[2] : persons.find(([,label]) => label===quiz.promptParts[0].trim());
+    const person = impersonalVerb(card) ? persons[2] : persons.find(([,label]) => label===quiz.promptParts[0].trim());
     assert.ok(person);
     assert.equal(quiz.correctOptionId,personForm(card,person[0]));
     assert.equal(new Set(quiz.options.map(o=>o.label)).size,3);
@@ -55,4 +56,37 @@ test('all seven decks have audio, unique cards and usable quizzes',()=>{
     }
   }
   assert.equal(cards.size,235);
+});
+
+test('past tense is available for every verb, with a recorded example and a matching quiz',()=>{
+  for(const card of [...deck,...allCards.filter(c=>c.type==='verb')]){
+    assert.ok(card.type==='verb');
+    const past=pastByVerb[card.infinitive];
+    assert.ok(past?.example.en,card.infinitive);
+    assert.ok(existsSync('public/audio/'+audioKeyForText(past.example.de)+'.mp3'),past.example.de);
+    assert.ok(past.example.de.includes(past.ending || 'wollte'));
+    for (const [key] of persons) {
+      const form=personForm(card,key,'past');
+      assert.notEqual(form,personForm(card,key));
+      assert.ok(form && !form.includes('undefined'));
+    }
+    const quiz=generateDrillForCard(card,[],deck,'past');
+    assert.ok(quiz?.cue?.startsWith('Past · '));
+    const person=impersonalVerb(card) ? persons[2] : persons.find(([,label]) => label===quiz.promptParts[0].trim());
+    assert.ok(person);
+    assert.equal(quiz.correctOptionId,personForm(card,person[0],'past'));
+    assert.equal(new Set(quiz.options.map(o=>o.label)).size,3);
+    assert.ok(quiz.options.some(o=>o.id===quiz.correctOptionId));
+  }
+});
+
+test('past forms keep prefixes attached, pronouns in order and modal pairs together',()=>{
+  const examples = {gehen:'bist gegangen',sein:'bist gewesen',sprechen:'hast gesprochen',
+    'sich erinnern':'hast dich erinnert',hochladen:'hast hochgeladen',aufstehen:'bist aufgestanden',
+    müssen:'hast arbeiten müssen',möchten:'wolltest',fotografieren:'hast fotografiert'};
+  for (const [verb, du] of Object.entries(examples)){
+    const card=deck.find(c=>c.type==='verb' && c.infinitive===verb);
+    assert.ok(card?.type==='verb');
+    assert.equal(personForm(card,'du','past'),du);
+  }
 });

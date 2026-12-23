@@ -9,7 +9,8 @@ import { useProgress } from '../lib/progress';
 import { escapeRegExp, speakableText } from '../lib/text';
 import { HeroBackdrop } from '../components/HeroBackdrop';
 import { Link } from 'react-router-dom';
-import { VerbForms } from '../components/VerbForms';
+import { VerbLookup } from '../components/VerbForms';
+import { pastByVerb } from '../data/verbPast';
 import { verbFor, VERB_DECK } from '../data/verbDeck';
 
 type Filter = 'all' | Article | 'verb' | 'other';
@@ -65,7 +66,7 @@ function toEntry(card: Exclude<Card, { type: 'sentence' }>): WordEntry {
     audio: speakableText(card),
     example: card.example,
     verb,
-    haystack: fold(`${article ?? ''} ${word} ${card.translation} ${verb ? Object.values(verb.conjugation).join(' ') : ''}`),
+    haystack: fold(`${article ?? ''} ${word} ${card.translation} ${verb ? Object.values(verb.conjugation).join(' ') : ''} ${pastByVerb[word]?.ending ?? ''}`),
     foldedWord: fold(word),
     foldedTranslation: fold(card.translation),
   };
@@ -246,13 +247,15 @@ export function Words() {
                     <SoundButton text={e.audio} label={e.word} />
                   </span>
                 </div>
-                {open && e.example && (
+                {open && !e.verb && e.example && (
                   <p className="word-example">
                     <span lang="de">{e.example.de}</span>
                     <span>{e.example.en}</span>
                   </p>
                 )}
-                {open && e.verb && <VerbForms card={e.verb} />}
+                {open && e.verb && <VerbLookup card={e.verb}
+                  initial={deferredQuery.trim() && fold(deferredQuery.trim()) === fold(pastByVerb[e.word]?.ending ?? '')
+                    && fold(e.word) !== fold(deferredQuery.trim()) ? 'past' : 'present'} />}
               </li>
             );
           })}
