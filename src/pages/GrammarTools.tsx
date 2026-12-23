@@ -49,7 +49,8 @@ export function SentenceLab() {
         <h2 className="section-title">Correct!</h2>
         <Example de={de} en={en} />
         <p className="grammar-rule">{rule} {tip}</p>
-      </> : <Compose key={task} reply={['Change this sentence · ' + frame.base[0],en,unmark(de)]}
+      </> : <Compose key={task} stage={(['present','order','negative','order','modal','perfect','clauses'] as const)[change]}
+        reply={['Change this sentence · ' + frame.base[0],en,unmark(de)]}
         rule={rule} review={false} aid={() => {}} finish={() => {
           logActivity('writing');
           setSolved(true);
@@ -108,7 +109,7 @@ function VerbRound({row,back}:{row:VerbRow; back:()=>void}) {
           if (!picked) {
             logActivity('reading');
             if (o === answer) setScore(score + 1);
-            else noteMiss({ group:'Verb forms', prompt:row.verb + ' · ' + people[i] + ' …', given:o, answer, why:row.tip });
+            else noteMiss({ group:'Verb forms', stage:answer.includes(' ') ? 'split' : 'present', prompt:row.verb + ' · ' + people[i] + ' …', given:o, answer, why:row.tip });
           }
           setPicked(o);
         }}>{o}</button>)}

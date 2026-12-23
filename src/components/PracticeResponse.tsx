@@ -47,10 +47,11 @@ export function PracticeMic({ onTranscript }: { onTranscript: (text: string) => 
 }
 
 export function PracticeResponse({ task, speaking = false, onComplete, action = 'Save self-check' }: {
-  task: ResponseTask; speaking?: boolean; onComplete: (goals: boolean[]) => void; action?: string;
+  task: ResponseTask; speaking?: boolean; onComplete: (goals: boolean[], revised: boolean) => void; action?: string;
 }) {
   const [response, setResponse] = useState('');
   const [comparing, setComparing] = useState(false);
+  const [revised, setRevised] = useState(false);
   const [goals, setGoals] = useState(() => task.goals.map(() => false));
   const modelHeading = useRef<HTMLHeadingElement>(null);
 
@@ -94,9 +95,9 @@ export function PracticeResponse({ task, speaking = false, onComplete, action = 
             ))}
           </fieldset>
           <div className="a2-actions">
-            <button type="button" className="btn btn-primary" onClick={() => onComplete(goals)}>{action}</button>
+            <button type="button" className="btn btn-primary" onClick={() => onComplete(goals,revised)}>{action}</button>
             <button type="button" className="btn btn-ghost" onClick={() => {
-              setGoals(task.goals.map(() => false)); setComparing(false);
+              setRevised(true); setGoals(task.goals.map(() => false)); setComparing(false);
             }}>{speaking ? 'Try speaking again' : 'Edit my message'}</button>
           </div>
         </>

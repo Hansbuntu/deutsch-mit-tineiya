@@ -20,12 +20,23 @@ import { Question } from './A1Path';
 import { Comprehension, PlanningConversation, Respond } from './A2Path';
 import { Conversation } from './A1Practice';
 import { Choice, Compose } from './Patterns';
+import { FocusPractice, WeeklyChallenge } from './Transfer';
+import { skillCheckLabels } from '../data/skillCheck';
+import { weekOf } from '../lib/tutor';
 import './Learn.css';
 
 export default function Learn() {
   const { view } = useParams();
-  const { a1Progress } = useProgress();
+  const { a1Progress, dateISO } = useProgress();
   if (!view) return <Session />;
+  if (view === 'weekly') {
+    const level = a1Progress.passedISO ? 'a2' : 'a1';
+    return <Page title="Weekly challenge" back="/wiederholen" label="Review" meta={level.toUpperCase()}>
+      <section className="surface a2-task pattern-task">
+        <WeeklyChallenge key={level + weekOf(dateISO)} level={level} />
+      </section>
+    </Page>;
+  }
   if (view === 'map') return <LearningMap />;
   if (view === 'mistakes') return <Notebook />;
   const id = stages.find(key => key === view);
@@ -117,7 +128,8 @@ function Notebook() {
         <details className="tutor-info" onToggle={e => {
           if (e.currentTarget.open && m.next <= dateISO) updateTutor(t => revealMiss(t, missKey(m), dateISO));
         }}><summary>See correction</summary>
-          <p>You chose <s>{m.given}</s></p><p>Model answer <strong>{m.answer}</strong></p><p>{m.why}</p>
+          {m.given && <p>Your answer <s>{m.given}</s></p>}
+          <p>Model answer <strong>{m.answer}</strong></p><p>{m.why}</p>
         </details>
         <button type="button" className="btn btn-ghost" onClick={() => setActive(m)}>{m.next > dateISO ? 'Practise early' : 'Try again'}</button>
       </article>)}
@@ -127,15 +139,26 @@ function Notebook() {
 }
 
 function Fix({ item, next }: { item: Correction; next: () => void }) {
-  const { updateTutor, dateISO } = useProgress();
+  const { updateTutor, dateISO, logActivity } = useProgress();
   const [options] = useState(() => shuffle([...new Set([item.given, item.answer])]));
   const [choice, setChoice] = useState('');
   const [missed, setMissed] = useState(false);
   const correct = choice === item.answer;
+  const listen = item.group === 'Dictation';
+  if (item.rebuild || listen) return <Compose reply={item.rebuild ?? ['Write the sentence you hear.','',item.answer]}
+    title="Rebuild the sentence" retry review speaking={item.group === 'Speaking'} stage={item.stage} audio={listen ? item.answer : item.audio}
+    rule={item.why} aid={()=>{
+      setMissed(true);
+      updateTutor(t => revealMiss(t,missKey(item),dateISO));
+    }} finish={typed=>{
+      logActivity('review');
+      updateTutor(t=>correctMiss(t,missKey(item),dateISO,typed && !missed));
+      next();
+    }} />;
   return <>
     <h2>Which matches the model?</h2>
     <p className="a2-context">{item.prompt}</p>
-    {item.group === 'Dictation' && <SoundButton text={item.answer} label="the sentence" />}
+    {item.audio && <SoundButton text={item.audio} label="the message" />}
     <div className="a2-choices">{options.map(option => <button type="button" key={option} disabled={correct}
       className={choice === option ? correct ? 'option correct' : 'option incorrect' : 'option'} onClick={() => {
         setChoice(option);
@@ -143,6 +166,7 @@ function Fix({ item, next }: { item: Correction; next: () => void }) {
       }}>{option}</button>)}</div>
     {choice && <p className="a2-feedback" role="status"><strong>{correct ? 'Correct. ' : 'Try again. '}</strong>{item.why}</p>}
     {correct && <div className="a2-actions"><button type="button" className="btn btn-primary" onClick={() => {
+      logActivity('review');
       updateTutor(t => correctMiss(t, missKey(item), dateISO, !missed));
       next();
     }}>Continue</button></div>}
@@ -195,7 +219,8 @@ function Recognise({ id, index, aid, next }: { id: StageId; index: number; aid: 
         setAnswer(de);
         if (de !== target) {
           aid();
-          if (!answer) noteMiss({ group: title, prompt: en, given: plain(de), answer: plain(target), why: rule, stage: id });
+          if (!answer) noteMiss({ group: title, prompt: en, given: plain(de), answer: plain(target), why: rule, stage: id,
+            rebuild: [forms[(index+1) % forms.length][0], en, plain(target)] });
         }
       }}>{plain(de)}</button>)}</div>
     {answer && <p className="a2-feedback" role="status">{correct ? 'Correct. ' : 'Try again. '}{rule}</p>}
@@ -218,7 +243,7 @@ function Explore({ id }: { id: StageId }) {
       {step === 0 && <Workshop id={id} next={next} />}
       {step === 1 && <Recognise id={id} index={(record?.rounds ?? 0) % 3} aid={aid} next={next} />}
       {step === 2 && <>
-        <Compose reply={stage.replies[replyIndex(record, dateISO)]} review={!!record} rule={stage.rule} aid={aid}
+        <Compose stage={id} starter={!!record && !record.recalls} reply={stage.replies[replyIndex(record, dateISO)]} review={!!record} rule={stage.rule} aid={aid}
           finish={typed => {
             updateTutor(t => ({ ...t, skills: { ...t.skills, [id]: finishStage(t.skills[id], dateISO, (typed || !record) && !helped) } }));
             next();
@@ -257,7 +282,7 @@ function Session() {
         <p className="a2-context">{checkpoint ? 'You’ve finished the eight A1 lessons. Your checkpoint is ready.' :
           'Your progress is saved. Earlier mistakes and sentence patterns will return for review.'}</p>
         <div className="a2-actions"><Link className="btn btn-primary" to={checkpoint ? '/a1/checkpoint' : '/'}>{checkpoint ? 'Open A1 checkpoint' : 'Finish'}</Link>
-          <Link className="btn btn-ghost" to={'/learn/map?level=' + (a1Progress.passedISO ? 'a2' : 'a1')}>Learning map</Link>
+          <Link className="btn btn-ghost" to="/learn/weekly">Weekly challenge</Link>
         </div>
       </section>
     </Page>;
@@ -266,7 +291,7 @@ function Session() {
   const next = () => updateTutor(t => advancePlan(t, dateISO, false));
   const aid = () => updateTutor(t => t.plan ? { ...t, plan: { ...t.plan, assisted: true } } : t);
   const unit = step.kind === 'lesson' && !isA2LessonId(curriculum[step.id].lesson);
-  return <Page title={curriculum[step.id].title} label="Save and leave" meta={levelOf(step.id).toUpperCase() + ' · ' + stepNames[step.kind]}>
+  return <Page title={curriculum[step.id].title} label="Save and leave" meta={levelOf(step.id).toUpperCase() + ' · ' + (step.focus ? skillCheckLabels[step.focus] + ' from your skills check' : stepNames[step.kind])}>
     <div className="tutor-progress" ref={heading} tabIndex={-1}>
       <progress value={plan.cursor} max={plan.steps.length} aria-label="Completed steps" />
       <span>Step {plan.cursor + 1} of {plan.steps.length}</span>
@@ -295,8 +320,9 @@ function Activity({ step, next, aid }: { step: Step; next: () => void; aid: () =
     return item ? <Fix item={item} next={next} /> : <button className="btn btn-primary" onClick={next}>Correction complete · Continue</button>;
   }
   if (kind === 'guide') return <Workshop id={id} next={next} words />;
+  if (step.focus) return <FocusPractice id={id} focus={step.focus} index={index} aid={aid} next={next} />;
   if (kind === 'recognise') return <Recognise id={id} index={index} next={next} aid={aid} />;
-  if (kind === 'word') return <Choice pattern={pattern} term={pattern.terms[index]} next={next} aid={aid} />;
+  if (kind === 'word') return <Choice stage={id} pattern={pattern} term={pattern.terms[index]} next={next} aid={aid} />;
   if (kind === 'talk') return <><h2>{dialogues[index].title}</h2><Conversation index={index} next={next} /></>;
   if (kind === 'lesson') {
     if (!isA2LessonId(lesson)) {
@@ -313,6 +339,7 @@ function Activity({ step, next, aid }: { step: Step; next: () => void; aid: () =
           <Respond task={index === 2 ? task.speak : task.write} speaking={index === 2} onFinish={finish} />}
     </>;
   }
-  return <Compose reply={stage.replies[index]} review={kind === 'recall'} aid={aid} rule={stage.rule}
+  return <Compose stage={id} starter={!!tutor.skills[id] && !tutor.skills[id]?.recalls}
+    reply={stage.replies[index]} review={kind === 'recall' || !!tutor.skills[id]} aid={aid} rule={stage.rule}
     finish={typed => { if (!typed && kind === 'recall') aid(); logActivity(kind === 'recall' ? 'review' : 'writing'); next(); }} />;
 }

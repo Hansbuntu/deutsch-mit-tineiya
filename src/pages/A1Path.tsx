@@ -53,19 +53,24 @@ function Overview() {
         <div className="a2-actions">
           {next ? (
             <Link to={lessonLink(next)} className="btn btn-primary">
-              {a1Progress.lessons[next] ? 'Resume' : 'Start'} {A1_UNITS[next].title} <Icon name="arrow-right" />
+              {a1Progress.lessons[next] ? 'Resume' : 'Start'} lesson {A1_UNIT_IDS.indexOf(next) + 1} <Icon name="arrow-right" />
             </Link>
           ) : (
             <Link to="/a1/checkpoint" className="btn btn-primary">
               {a1Progress.passedISO ? 'View checkpoint results' : a1Progress.checkpoint ? 'Resume checkpoint' : 'Open checkpoint'} <Icon name="arrow-right" />
             </Link>
           )}
-          <Link to="/a1/essentials" className="btn btn-ghost"><Icon name="library" /> German essentials</Link>
-          <Link to="/patterns" className="btn btn-ghost"><Icon name="book-open" /> Sentence patterns</Link>
-          <Link to="/a1/practice/listen" className="btn btn-ghost"><Icon name="volume" /> Everyday practice</Link>
-          <Link to="/a1/skills-check" className="btn btn-ghost"><Icon name="target" /> Skills check</Link>
-          <Link to="/learn/map" className="btn btn-ghost">Learning map</Link>
         </div>
+        <details className="path-options">
+          <summary>More practice and skills checks <Icon name="chevron-right" /></summary>
+          <div className="a2-actions">
+            <Link to="/a1/essentials" className="btn btn-ghost"><Icon name="library" /> German essentials</Link>
+            <Link to="/patterns" className="btn btn-ghost"><Icon name="book-open" /> Sentence patterns</Link>
+            <Link to="/a1/practice/listen" className="btn btn-ghost"><Icon name="volume" /> Everyday practice</Link>
+            <Link to="/a1/skills-check" className="btn btn-ghost"><Icon name="target" /> Skills check</Link>
+            <Link to="/learn/map" className="btn btn-ghost">Learning map</Link>
+          </div>
+        </details>
       </section>
       <section className="a2-group" aria-labelledby="a1-unit-title">
         <h2 className="section-title" id="a1-unit-title">Lessons</h2>
@@ -192,7 +197,8 @@ export function Question({ question, index, count, onAnswer, onCorrect, onNext, 
     else if (!tried.current && unit) {
       tried.current = true;
       noteMiss({ group: 'A1 · ' + A1_SKILL_LABELS[question.kind], stage: stageFor(unit),
-        prompt: (question.kind !== 'write' && question.context ? question.context + ' · ' : '') + question.prompt,
+        prompt: (question.kind === 'read' && question.context ? question.context + ' · ' : '') + question.prompt,
+        audio: question.kind === 'listen' ? question.context : undefined,
         given: a1AnswerLabel(question, answer), answer: a1CorrectLabel(question), why: question.feedback });
     }
   };

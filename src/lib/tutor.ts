@@ -2,6 +2,8 @@ import { curriculum, stages, type Level, type StageId } from '../data/course';
 import { isA2LessonId, type A2Progress } from '../data/a2Lessons';
 import { A1_UNITS } from '../data/a1Course';
 import type { A1Progress } from './a1Course';
+import type { SkillCheckStep } from '../data/skillCheck';
+import type { Reply } from '../data/patterns';
 
 export const lengths = [5, 15, 30] as const;
 export type Minutes = typeof lengths[number];
@@ -12,6 +14,8 @@ export interface Miss {
   answer: string;
   why: string;
   stage?: StageId;
+  rebuild?: Reply;
+  audio?: string;
 }
 export interface Correction extends Miss {
   date: string;
@@ -31,6 +35,7 @@ export interface Step {
   id: StageId;
   index?: number;
   mistake?: string;
+  focus?: SkillCheckStep;
 }
 export interface Plan {
   minutes: Minutes;
@@ -46,6 +51,38 @@ export interface Tutor {
   plan?: Plan;
   minutes?: Minutes;
   lastSession?: string;
+  conversations?: Record<number,number>;
+  focus?: Partial<Record<Level,SkillCheckStep[]>>;
+  weekly?: Partial<Record<Level, Weekly>>;
+}
+
+export interface Weekly {
+  week: string;
+  id: StageId;
+  used: StageId[];
+  mode: 'read' | 'listen';
+  understood?: boolean;
+  helped?: boolean;
+  independent?: boolean;
+}
+
+export function weekOf(today: string) {
+  return later(today, -((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7));
+}
+
+export function weeklyTask(tutor: Tutor, level: Level, today: string): Weekly {
+  const previous = tutor.weekly?.[level];
+  const week = weekOf(today);
+  if (previous?.week === week) return previous;
+  const ids = levelStages(level);
+  const used = previous && previous.used.length < ids.length ? previous.used : [];
+  const preferred = nextMistake(tutor,today)?.stage;
+  const pool = ids.filter(id => !used.includes(id));
+  const id = pool.find(i => i === preferred && tutor.skills[i]) ??
+    pool.find(i => tutor.skills[i]?.helped) ?? pool.find(i => tutor.skills[i]) ?? pool[0];
+  const focus = tutor.focus?.[level]?.find(s => s === 'read' || s === 'listen');
+  const mode = focus ?? (previous?.mode === 'listen' ? 'read' : 'listen');
+  return {id, week, used: [...used,id], mode};
 }
 
 export const emptyTutor: Tutor = { mistakes: [], skills: {} };
@@ -122,8 +159,8 @@ export function recommendStages(tutor: Tutor, a1: A1Progress, a2: A2Progress, to
   });
   const pending = ids.filter(id => !tutor.skills[id]);
   // Always keep a route forward. Struggles are rehearsed as short warm-ups.
-  const priority = focus && pending.includes(focus) ? [focus] : [];
-  const due = dueStages(tutor, today, !!a1.passedISO);
+  const priority = focus && ids.includes(focus) && (pending.includes(focus) || tutor.skills[focus]!.date < today) ? [focus] : [];
+  const due = dueStages(tutor, today, !!a1.passedISO).filter(id => ids.includes(id));
   const order = [...priority, ...pending, ...unfinished, ...due, ...ids.slice().sort((a,b) =>
     (tutor.skills[a]?.date ?? '').localeCompare(tutor.skills[b]?.date ?? ''))];
   return [...new Set(order)];
@@ -148,7 +185,8 @@ export function planLesson(tutor: Tutor, a1: A1Progress, a2: A2Progress, today: 
     if (previous && previous.next <= today) {
       steps.push({ kind: 'recall', id, index });
     }
-    steps.push({ kind: 'guide', id }, { kind: 'recognise', id, index: (previous?.rounds ?? 0) % 3 });
+    const focus = id === first ? tutor.focus?.[levelOf(id)]?.[0] : undefined;
+    steps.push({ kind: 'guide', id }, { kind: 'recognise', id, index: (previous?.rounds ?? 0) % 3, ...(focus && {focus}) });
     for (const word of minutes === 5 ? [(previous?.rounds ?? 0) % 3] : [0, 1, 2]) steps.push({ kind: 'word', id, index: word });
     const pending = isA2LessonId(lesson)
       ? [0, 1, 2, 3].filter(i => !a2[lesson]?.steps[i])
@@ -174,7 +212,14 @@ export function advancePlan(tutor: Tutor, today: string, helped: boolean): Tutor
   const assisted = helped || !!plan.assisted;
   const skills = finish ? { ...tutor.skills, [step.id]: finishStage(tutor.skills[step.id], today, !assisted) } : tutor.skills;
   const cursor = plan.cursor + 1;
-  return { ...tutor, skills, lastSession: cursor === plan.steps.length ? today : tutor.lastSession,
+  let focus = tutor.focus;
+  const level = levelOf(step.id);
+  if (step.focus && focus?.[level]?.includes(step.focus)) {
+    const remaining = focus[level]!.filter(skill => skill !== step.focus);
+    if (assisted) remaining.push(step.focus);
+    focus = { ...focus, [level]: remaining };
+  }
+  return { ...tutor, skills, focus, lastSession: cursor === plan.steps.length ? today : tutor.lastSession,
     plan: { ...plan, cursor, retries: (plan.retries ?? 0) + Number(assisted),
       assisted: false } };
 }

@@ -239,6 +239,7 @@ export function Review() {
       </Link>}
       <div className="home-study-links">
         <Link to="/learn/mistakes" className="btn btn-ghost">Mistake notebook ({tutor.mistakes.length})</Link>
+        <Link to="/learn/weekly" className="btn btn-ghost">Weekly challenge</Link>
         {!!due.length && <Link className="btn btn-ghost" to={'/learn/' + due[0]}>Review a topic ({due.length})</Link>}
       </div>
     </header>

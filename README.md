@@ -18,18 +18,19 @@ and deploys to GitHub Pages on every push to `main`.
 
 | Screen | Route | What it does |
 |---|---|---|
-| Home | `/` | Choose 5, 15 or 30 minutes and start a guided lesson. The original paths, suggestions and independent practice are still available. |
+| Home | `/` | See the goal of your next lesson and choose 5, 15 or 30 minutes. Use the path for course lessons, the map for individual topics, and Your library for scripts and flashcards. |
 | Guided lesson | `/learn` | Resume from the last completed step. All lengths are approximate. A short session includes one path exercise. Longer sessions include conversations and more path work. |
 | Learning map | `/learn/map` | 13 topics and a skills check per level. Change an example, identify the meaning and build a reply. Type a reply independently in two later scheduled reviews for Confident. |
-| Mistake notebook | `/learn/mistakes` | Retry recent mistakes. A first-try correction on a later review day clears the entry. |
+| Mistake notebook | `/learn/mistakes` | Rebuild missed sentences, replay listening prompts and retry choices. A first-try correction on a later review day clears the entry. |
+| Weekly challenge | `/learn/weekly` | From Review, listen to or read a fresh message, check its meaning and reply in German. Each level has 13 situations. The next one opens on Monday. |
 | Flashcard session | `/thema/:topicId` | Image-first cards (noun article badge, separable-verb prefix highlighted in the example sentence, DE + EN example, sound button). Verbs, nouns, and the core sentences with a grammar drill also get a multiple-choice drill built from the card just shown; other cards show the card alone. |
 | Full passage | `/thema/:topicId/passage` | Read any TikTok script with optional word help or practise it as dictation. |
 | Guided reading | `/practice/read` | Four short A1 and A2 stories with comprehension questions. Tap a word in a story or script for its dictionary form, meaning, grammar and audio. New scripts use saved vocabulary and dictionary matches where available. |
 | Dictation | `/practice/dictation` | Listen at normal or slow speed, then type up to five sentences per round. Each level begins with 15 dedicated listening prompts before switching to course material. You can also choose a script. Compare missed and extra words and retry. |
 | Think in German | `/practice/think` | Four illustrated situations per round. Pick the German reply, then say or write your own answer to a follow-up and compare with an example. Only the choices are scored. |
 | Speaking practice | `/thema/:topicId/sprechen` | Shows an English prompt; tap the mic, say the German sentence, tap **Done**, and it's checked against the target. |
-| Review | `/wiederholen` | Spaced review of cards you've studied — missed ones first — in Flip (self-graded) or Type mode. Home shows "N cards to review today" and the tab carries a count. See [Review](#review). |
-| Practice generator | `/generieren` | Random full-sentence practice filtered by level and source, in Flip, Type or Listen (dictation) mode. `#/generieren?mode=listen` opens straight into listening — Home links to it as "Listening practice". |
+| Review | `/wiederholen` | Review cards in Flip or Type mode, revisit mistakes and practise due topics and sentence patterns. The tab shows the combined count. See [Review](#review). |
+| Practice generator | `/generieren` | Random full-sentence practice filtered by level and source, in Flip, Type or Listen mode. The Dictation screen also links directly to `#/generieren?mode=listen`. |
 | A1 path | `/a1` | Eight short beginner lessons with German audio, phrases to say aloud and guided exercises. A checkpoint unlocks A2. |
 | Sentence patterns | `/patterns` | Compare examples from each A1 and A2 lesson, recall vocabulary, apply the rule and build a reply. |
 | Everyday practice | `/a1/practice/listen` | Listen to six new messages in two German voices, build sentences, practise short conversations, write short messages, read everyday notices, and retell a story in the Perfekt. |
@@ -47,7 +48,11 @@ The **A1 path** starts with greetings and introductions, then covers numbers and
 
 **Everyday practice** is available alongside the A1 lessons. Fresh listening hides transcripts until the first answer. Sentence building moves from word order to saying a changed example aloud. Conversation replies can be tapped or spoken with the browser’s mic when available. The bundled clips use [Piper’s Thorsten voice](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/de/de_DE/thorsten/medium/MODEL_CARD) and [Piper’s Kerstin voice](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/de/de_DE/kerstin/low/MODEL_CARD).
 
-The **skills check** saves completed sections, multiple-choice selections and the last comparison locally and in progress backups. Free writing and speech transcripts from the check stay on screen only. The original A1 checkpoint remains the route to unlocking A2.
+The **skills check** asks for a short written phrase and a spoken phrase before the longer self-checks. Short phrases are compared with accepted answers. Other phrasing can be valid. Speech checks the transcript only. Practising without the mic counts as a self-check. The app reports consistency once all six skills are clear on two different scenarios on different days. The A1 checkpoint remains the route to unlocking A2.
+
+The check saves completed sections, multiple-choice selections, phrase results and the last comparison locally and in progress backups. Free writing and speech transcripts from the check stay on screen only. The next guided lesson at that level uses one existing step for a skill that needs practice. A missed short phrase can also return in the notebook.
+
+**Sentence practice** starts with word tiles and moves to independent replies. A first-word hint is available early on. Using help during a recall leaves it due for another try. Eight conversations each have two alternating follow-up questions. The weekly challenge draws from separate messages and favours familiar topics and skills that need practice. It saves the current step and whether you used help.
 
 **Guided lessons** use browser progress to mix due recalls, recently missed questions and new topics. The learning map reflects performance on the new exercises. Existing path progress stays separate. The notebook stores up to 80 recent corrections locally, including short typed answers to model-based exercises. Backups include this history. A correction seen with help returns tomorrow. The time options change the amount of practice without imposing a countdown.
 

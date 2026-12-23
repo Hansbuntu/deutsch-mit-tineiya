@@ -1,13 +1,15 @@
 import { Link } from 'react-router-dom';
-import { Icon } from '../components/Icon';
+import { Icon, type UiIconName } from '../components/Icon';
 import { SceneIcon } from '../components/SceneIcon';
 import { topics, topicById, TOPIC_GROUP_DESCRIPTIONS, TOPIC_GROUP_LABELS, TOPIC_GROUP_ORDER } from '../data/topics';
-import { cardsForTopic } from '../data/cards';
+import { A1_UNIT_IDS } from '../data/a1Course';
+import { levelStages } from '../lib/tutor';
+import './Home.css';
 import { passageForTopic } from '../data/passages';
 import type { Topic } from '../data/types';
 import { useProgress, type TopicProgress } from '../lib/progress';
 import { candidatePicks, rankPicks } from '../lib/recommend';
-import { a1HomePick } from '../lib/a1Course';
+import { a1CompletedCount, a1HomePick } from '../lib/a1Course';
 import { TodaysPick } from '../components/TodaysPick';
 import { DailyLesson } from '../components/DailyLesson';
 import { Welcome } from '../components/HowItWorks';
@@ -90,15 +92,29 @@ function TopicTile({ topic, progress }: { topic: Topic; progress: TopicProgress 
   );
 }
 
+const practiceLinks: [string, UiIconName, string][] = [
+  ['/a1/essentials', 'library', 'German essentials'],
+  ['/grammatik', 'target', 'Grammar Lab'],
+  ['/practice/read', 'book-open', 'Guided reading'],
+  ['/practice/dictation', 'volume', 'Dictation'],
+  ['/practice/think', 'lightbulb', 'Think in German'],
+  ['/a1/practice/talk', 'mic', 'Conversations'],
+];
+
 export function Home() {
-  const { dateISO: today, totalCardsSeen, frequencyListPractised, topicProgress, recordFor, activity, a1Progress, a2Progress, grammarProgress, reviewQueue } = useProgress();
+  const { dateISO: today, tutor, totalCardsSeen, frequencyListPractised, topicProgress, recordFor, activity, a1Progress, a2Progress, grammarProgress, reviewQueue } = useProgress();
   const a2Unlocked = Boolean(a1Progress.passedISO);
 
   const lastTopic = topicById(getLastTopicId() ?? '');
   const continueTopic = lastTopic ?? topics[0];
-  const notebook = topics.find((t) => t.group === 'notebook')!;
-  const notebookCards = cardsForTopic(notebook.id);
-  const notebookProgress = topicProgress(notebook.id);
+  const level = a2Unlocked ? 'a2' : 'a1';
+  const stages = levelStages(level);
+  const done = a2Unlocked
+    ? A2_LESSON_IDS.filter(id => a2StepsDone(a2Progress[id]) === A2_STEPS.length).length
+    : a1CompletedCount(a1Progress);
+  const total = a2Unlocked ? A2_LESSON_IDS.length : A1_UNIT_IDS.length;
+  const checkpoint = !a2Unlocked && done === total;
+  const levelQuery = a2Unlocked ? '?level=a2' : '';
   const lastA2 = getLastA2Activity();
   const previousA2 = !lastTopic && A2_LESSON_IDS.find((id) => {
     const done = a2StepsDone(a2Progress[id]);
@@ -131,117 +147,89 @@ export function Home() {
     today,
   ) : [];
   const firstA2Pick = !a2Started ? rankedPicks.find((pick) => pick.id === 'a2:making-plans') : undefined;
-  const pathPick = !a2Unlocked ? { pick: a1HomePick(a1Progress), label: 'A1 path' }
-    : firstA2Pick ? { pick: firstA2Pick, label: 'A2 path' } : undefined;
+  const pathPick = checkpoint ? { pick: a1HomePick(a1Progress), label: 'Next step' }
+    : firstA2Pick ? { pick: firstA2Pick, label: 'Extra practice' } : undefined;
 
   return (
     <>
-      <section className="hero hero-today">
+      <section className="home-today">
         <HeroBackdrop />
-        <div className="hero-intro on-waves">
-          <span className="eyebrow">{greeting(new Date())}, Tineiya</span>
-          <h1 className="display">Practise German</h1>
-        </div>
-        <DailyLesson />
-        <nav className="surface home-choices" aria-label="More ways to learn">
-          <TodaysPick key={`${today}-${pathPick?.label ?? 'adaptive'}`} ranked={rankedPicks} todayISO={today} path={pathPick} />
-          <Link to={a2Unlocked ? '/learn/map?level=a2' : '/learn/map'} className="left-off-row">
-            <span className="left-off-icon"><Icon name="chart" /></span>
-            <span className="left-off-copy"><strong>Learning map</strong><span>Topics, progress and mistakes</span></span>
-            <Icon name="chevron-right" />
-          </Link>
-          {a2Unlocked && resume && (
-            <Link to={resume.href} className="left-off-row">
-              <span className="left-off-icon"><Icon name="arrow-right" /></span>
-              <span className="left-off-copy"><strong>Continue</strong><span>{resume.title}</span></span>
+        <h1 className="display on-waves" lang="de">{greeting(new Date())}, <em>Tineiya</em></h1>
+        <div className="surface home-plan">
+          <DailyLesson />
+          <nav className="home-choices" aria-label="Your course">
+            {(a2Unlocked || checkpoint) && (
+              <TodaysPick key={today + level} ranked={rankedPicks} todayISO={today} path={pathPick} />
+            )}
+            <Link to={'/' + level} className="left-off-row">
+              <span className="left-off-icon"><Icon name="book-open" /></span>
+              <span className="left-off-copy"><strong>{level.toUpperCase()} path</strong>
+                <span>{done} of {total} lessons complete</span>
+              </span>
               <Icon name="chevron-right" />
             </Link>
-          )}
-        </nav>
-      </section>
-
-      <section className="section" aria-labelledby="home-browse-title">
-        <h2 className="section-title" id="home-browse-title">Browse practice</h2>
-        <div className="home-study-links">
-          <Link to="/a1/essentials" className="btn btn-ghost home-a2-link"><Icon name="library" /> German essentials</Link>
-          <Link to={a2Unlocked ? '/a2' : '/a1'} className="btn btn-ghost home-a2-link">
-            <Icon name="book-open" /> {a2Unlocked ? 'View A2 path' : 'View A1 path'}
-          </Link>
-          <Link to="/grammatik" className="btn btn-ghost home-a2-link"><Icon name="target" /> Grammar Lab</Link>
-          <Link to="/practice/read" className="btn btn-ghost home-a2-link"><Icon name="book-open" /> Guided reading</Link>
-          <Link to="/practice/dictation" className="btn btn-ghost home-a2-link"><Icon name="type" /> Dictation</Link>
-          <Link to="/practice/think" className="btn btn-ghost home-a2-link"><Icon name="lightbulb" /> Think in German</Link>
-          <Link to="/generieren" className="btn btn-ghost home-a2-link"><Icon name="sparkles" /> Random sentence</Link>
-          <Link to="/generieren?mode=listen" className="btn btn-ghost home-a2-link"><Icon name="volume" /> Listening practice</Link>
+            <Link to={'/learn/map' + levelQuery} className="left-off-row">
+              <span className="left-off-icon"><Icon name="chart" /></span>
+              <span className="left-off-copy"><strong>Learning map</strong>
+                <span>{stages.filter(id => tutor.skills[id]).length} of {stages.length} topics practised</span>
+              </span>
+              <Icon name="chevron-right" />
+            </Link>
+            {resume && (
+              <Link to={resume.href} className="left-off-row">
+                <span className="left-off-icon"><Icon name="arrow-right" /></span>
+                <span className="left-off-copy"><strong>Continue</strong><span>{resume.title}</span></span>
+                <Icon name="chevron-right" />
+              </Link>
+            )}
+          </nav>
         </div>
       </section>
 
-      {TOPIC_GROUP_ORDER.map((group) => {
-        const groupTopics = topics.filter((t) => t.group === group);
-        if (groupTopics.length === 0) return null;
-        const cardTotal = groupTopics.reduce((sum, t) => sum + cardsForTopic(t.id).length, 0);
-
-        if (group === 'notebook') {
-          return (
-            <section key={group} className="section rise-3">
-              <Link to={`/thema/${notebook.id}`} className="feature">
-                <div>
-                  <span className="eyebrow">{TOPIC_GROUP_LABELS.notebook}</span>
-                  <h2 className="feature-title">{notebook.name}</h2>
-                  <p className="feature-desc">
-                    All {notebookCards.length} verbs from your handwritten flashcards — each with a picture, an example
-                    sentence and the full present-tense conjugation.
-                  </p>
-                  <div className="feature-foot">
-                    <span className="feature-cta">
-                      Study the verbs <Icon name="arrow-right" />
-                    </span>
-                    <span className="feature-progress">
-                      <span className="meter">
-                        <span style={{ width: `${(notebookProgress.seen / notebookCards.length) * 100}%` }} />
-                      </span>
-                      {notebookProgress.seen} of {notebookCards.length} seen
-                      {notebookProgress.practised > 0 && ` · ${notebookProgress.practised} practised`}
-                    </span>
-                  </div>
-                </div>
-                <div className="feature-art" aria-hidden="true">
-                  <SceneIcon name={notebook.icon} />
-                </div>
+      <div className="home-shelves">
+        <section aria-labelledby="home-browse-title">
+          <h2 className="section-title" id="home-browse-title">Practise a skill</h2>
+          <nav className="home-skills" aria-label="Independent practice">
+            {practiceLinks.map(([to,icon,title]) =>
+              <Link key={to} to={to + (to.startsWith('/practice/') ? levelQuery : '')}>
+                <Icon name={icon} />{title}
+              </Link>)}
+          </nav>
+        </section>
+        <section aria-labelledby="home-library-title">
+          <div className="home-library-head">
+            <h2 className="section-title" id="home-library-title">Your library</h2>
+            <Link to="/skript/neu"><Icon name="plus" /> Add a script</Link>
+          </div>
+          {TOPIC_GROUP_ORDER.map(group => {
+            const items = topics.filter(t => t.group === group);
+            if (!items.length) return null;
+            const progress = items.map(t => topicProgress(t.id));
+            const seen = progress.reduce((n,p) => n + p.seen,0);
+            const totalCards = progress.reduce((n,p) => n + p.total,0);
+            if (group === 'notebook') return (
+              <Link key={group} className="shelf-title" to={'/thema/' + items[0].id}>
+                <Icon name="notebook" /><strong>{items[0].name}</strong>
+                <span>{seen}/{totalCards} seen</span><Icon name="arrow-right" />
               </Link>
-            </section>
-          );
-        }
-
-        return (
-          <section key={group} className="section">
-            <header className="section-head">
-              <div className="section-head-copy">
-                <h2 className="section-title">{TOPIC_GROUP_LABELS[group]}</h2>
+            );
+            return (
+              <details className="home-collection" key={group} name="collections">
+                <summary className="shelf-title">
+                  <Icon name={group === 'tiktok' ? 'pencil' : group === 'grammar' ? 'cards' : 'book-open'} />
+                  <strong>{TOPIC_GROUP_LABELS[group]}</strong>
+                  <span>{seen ? seen + '/' + totalCards + ' seen' : items.length + (group === 'tiktok' ? ' scripts' : ' topics')}</span>
+                  <Icon name="chevron-right" />
+                </summary>
                 <p className="section-desc">{TOPIC_GROUP_DESCRIPTIONS[group]}</p>
-              </div>
-              <span className="section-count">
-                {groupTopics.length} topics · {cardTotal} cards
-              </span>
-            </header>
-            <div className="topic-grid" data-count={groupTopics.length + (group === 'tiktok' ? 1 : 0)}>
-              {groupTopics.map((topic) => (
-                <TopicTile key={topic.id} topic={topic} progress={topicProgress(topic.id)} />
-              ))}
-              {group === 'tiktok' && (
-                // Each new TikTok becomes a topic of its own here.
-                <Link to="/skript/neu" className="tile tile-add">
-                  <span className="tile-add-icon" aria-hidden="true">
-                    <Icon name="plus" />
-                  </span>
-                  <span className="tile-title">Add a script</span>
-                  <span className="tile-meta">Turn your next TikTok into cards, drills and speaking practice.</span>
-                </Link>
-              )}
-            </div>
-          </section>
-        );
-      })}
+                <div className="topic-grid">
+                  {items.map((topic,i) => <TopicTile key={topic.id} topic={topic} progress={progress[i]} />)}
+                </div>
+              </details>
+            );
+          })}
+        </section>
+      </div>
       <Welcome />
       {totalCardsSeen > 0 && <InstallApp variant="hint" />}
     </>

@@ -9,9 +9,39 @@ export const skillCheckLabels = { listen: 'Listening', read: 'Reading', grammar:
 export interface SkillCheckRun {
   version?: 0 | 1;
   choices?: Partial<Record<SkillCheckStep, number[]>>;
-  previous?: Pick<SkillCheckRun, 'finishedISO' | 'results'>;
+  previous?: Pick<SkillCheckRun, 'finishedISO' | 'results' | 'samples' | 'version'>;
+  samples?: Partial<Record<'write' | 'speak', SampleResult>>;
   results: Partial<Record<SkillCheckStep, boolean[]>>;
   finishedISO?: string;
+}
+
+export interface SampleResult {
+  matched: boolean;
+  mode: 'typed' | 'mic' | 'self';
+  revised?: boolean;
+}
+
+export function skillEvidence(run: SkillCheckRun, skill: SkillCheckStep) {
+  const values = run.results[skill];
+  if (!values?.length) return 'missing';
+  if (!values.every(Boolean)) return 'practise';
+  if (skill === 'write' || skill === 'speak') {
+    const sample = run.samples?.[skill];
+    if (!sample || sample.mode !== (skill === 'speak' ? 'mic' : 'typed')) return 'self';
+    if (!sample.matched || sample.revised) return 'practise';
+  }
+  return 'clear';
+}
+
+// A recommendation needs evidence on two different days and both sets of tasks.
+// This is deliberately separate from the existing A1 checkpoint and unlock.
+export function checkAdvice(run: SkillCheckRun) {
+  const focus = skillCheckSteps.filter(skill => skillEvidence(run,skill) !== 'clear');
+  const prior = run.previous;
+  const consistent = !!run.finishedISO && !focus.length && !!prior?.finishedISO &&
+    prior.finishedISO < run.finishedISO && (prior.version ?? 0) !== (run.version ?? 0) &&
+    skillCheckSteps.every(skill => skillEvidence(prior,skill) === 'clear');
+  return { focus, consistent };
 }
 
 interface CheckQuestion {

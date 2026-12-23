@@ -73,17 +73,11 @@ export function Welcome() {
 
   return (
     <section className="section rise-2" aria-labelledby="welcome-title">
-      <div className="surface welcome-card">
-        <div className="welcome-head">
-          <h2 className="section-title" id="welcome-title">
-            Willkommen — here’s how it works
-          </h2>
-          <button type="button" className="btn btn-primary btn-sm" onClick={dismiss}>
-            Got it
-          </button>
-        </div>
+      <details className="surface how-details">
+        <summary id="welcome-title"><Icon name="info" /> How this app works</summary>
         <HowItWorksList />
-      </div>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={dismiss}>Got it</button>
+      </details>
     </section>
   );
 }

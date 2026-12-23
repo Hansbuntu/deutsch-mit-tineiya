@@ -1,0 +1,119 @@
+.home-today {
+  position: relative;
+  isolation: isolate;
+}
+.home-today .display {
+  font-size: clamp(1.65rem, 7.8vw, 3.2rem);
+  margin-bottom: clamp(18px, 3vw, 28px);
+  line-height: 1.15;
+}
+.home-today .display em { color: var(--sage-strong); }
+.home-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+.home-plan .daily-lesson {
+  padding: clamp(20px, 3vw, 34px);
+  background: var(--surface-raised);
+}
+.home-plan .pick-title { margin: 10px 0 0; font-size: clamp(1.5rem, 3vw, 2rem); }
+.home-plan .pick-reason { margin: 6px 0 0; display: block; font-size: 1rem; }
+.home-plan .daily-length { margin-top: 20px; }
+.home-plan .pick-actions { margin-top: 12px; }
+.home-plan .home-choices {
+  display: grid;
+  align-content: center;
+  padding: 14px clamp(14px, 2.5vw, 30px);
+  border-left: 1px solid var(--line);
+}
+.home-plan .left-off-row { padding-block: 16px; }
+.home-plan .left-off-copy > span { color: var(--ink-2); font-size: .9rem; }
+.home-plan .left-off-row:hover { background: var(--sage-tint); }
+.home-shelves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(28px, 6vw, 76px);
+  margin-top: clamp(32px, 5vw, 58px);
+}
+.home-shelves .section-title { font-size: clamp(1.35rem, 2.4vw, 1.65rem); line-height: 1.3; }
+.home-library-head, .home-shelves > section:first-child h2 {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.home-library-head a, .home-skills a, .shelf-title {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.home-library-head a { color: var(--accent); gap: 4px; font-size: .92rem; }
+.home-skills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 22px;
+}
+.home-skills a, .shelf-title {
+  border-top: 1px solid var(--line-strong);
+  padding: 12px 0;
+  cursor: pointer;
+}
+.home-skills a { min-height: 68px; }
+.home-skills svg, .shelf-title svg, .home-library-head svg {
+  width: 19px;
+  height: 19px;
+  color: var(--sage-strong);
+  flex-shrink: 0;
+}
+.home-skills a:hover, .shelf-title:hover strong, .home-library-head a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--sage-strong);
+}
+.shelf-title { list-style: none; min-height: 51px; }
+.shelf-title::-webkit-details-marker { display: none; }
+.shelf-title strong { font-weight: 500; }
+.shelf-title span { margin-left: auto; color: var(--ink-2); font-size: .85rem; white-space: nowrap; }
+.shelf-title svg:last-child { width: 16px; }
+.home-collection[open] .shelf-title svg:last-child { transform: rotate(90deg); }
+.home-collection .section-desc { margin: 0 0 14px; }
+.home-collection .topic-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  margin-bottom: 16px;
+  gap: 12px;
+}
+.home-collection .tile-title { overflow-wrap: anywhere; }
+.home-collection .tile-actions { flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .home-shelves { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .home-skills { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .home-skills a { min-height: 52px; }
+}
+@media (max-width: 720px) {
+  .home-plan { grid-template-columns: minmax(0,1fr); }
+  .home-plan .home-choices { border-left: none; border-top: 1px solid var(--line); padding: 4px 18px; }
+  .home-plan .left-off-row { padding: 10px 0; gap: 10px; }
+  .home-plan .left-off-copy { gap: 0; }
+  .home-plan .left-off-copy > span { font-size: .82rem; }
+  .home-plan .pick-reason { font-size: .94rem; }
+  .home-plan .daily-length { margin-top: 14px; }
+  .home-shelves { margin-top: 24px; }
+}
+@media (max-width: 580px) {
+  .home-skills { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 12px; }
+  .home-shelves a, .shelf-title { font-size: .92rem; gap: 7px; }
+  .shelf-title span { font-size: .8rem; }
+  .home-library-head a { gap: 3px; }
+}
+@media (max-width: 365px) {
+  .home-skills a { font-size: .86rem; }
+  .home-skills svg { width: 16px; }
+  .shelf-title { flex-wrap: wrap; }
+  .shelf-title strong { flex: 1; }
+}

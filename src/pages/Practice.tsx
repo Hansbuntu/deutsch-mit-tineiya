@@ -6,12 +6,13 @@ import { InteractiveReader } from '../components/InteractiveReader';
 import { PracticeMic } from '../components/PracticeResponse';
 import { SceneIcon } from '../components/SceneIcon';
 import { SoundButton } from '../components/SoundButton';
-import { curriculum, plain, type Level } from '../data/course';
+import { curriculum, plain, type Level, type StageId } from '../data/course';
 import { dictationLines, type Line } from '../data/dictation';
 import { pictures, type Picture } from '../data/language';
 import { passages } from '../data/passages';
 import { sentences, stories } from '../data/reader';
 import { wordDiff } from '../lib/practice';
+import { correction } from '../lib/patternAnswer';
 import { useProgress } from '../lib/progress';
 import { playPronunciation } from '../lib/speech';
 import { audioKeyForText, shuffle } from '../lib/text';
@@ -63,6 +64,9 @@ export default function Practice() {
           {passages.map(p => <Link key={p.topicId} to={'/thema/' + p.topicId + '/passage'}>
             <span lang="de">{p.title}</span><Icon name="arrow-right" /></Link>)}
         </section>}
+    {mode === 'dictation' && <div className="a2-actions">
+      <Link className="btn btn-ghost" to="/generieren?mode=listen">Listening practice in Generate</Link>
+    </div>}
   </div>;
 }
 
@@ -103,12 +107,13 @@ function nextDeck(level: Level, pool: Line[]) {
   return unseen.length ? unseen : lines;
 }
 
+type ListeningLine = Line & { stage?: StageId };
 function Dictation({ level, script }: { level: Level; script?: typeof passages[number] }) {
   const [pool] = useState(() => {
-    const lines: Line[] = script ? script.paragraphs.flatMap(p => sentences(p).map(s => ({de:s.trim()})))
+    const lines: ListeningLine[] = script ? script.paragraphs.flatMap(p => sentences(p).map(s => ({de:s.trim()})))
       : levelStages(level).flatMap(id => {
           const { forms, replies, rule } = curriculum[id];
-          return [...forms.map(([,de,en]) => ({de:plain(de),en,rule})), ...replies.map(([,en,de]) => ({de,en,rule}))];
+          return [...forms.map(([,de,en]) => ({de:plain(de),en,rule,stage:id})), ...replies.map(([,en,de]) => ({de,en,rule,stage:id}))];
         });
     return [...new Map(lines.filter(l => l.de && l.de.length <= 350).map(l => [l.de,l])).values()];
   });
@@ -138,7 +143,7 @@ function Dictation({ level, script }: { level: Level; script?: typeof passages[n
   </section>;
 }
 
-function Transcribe({ line, next }: { line: Line; next: (first: boolean) => void }) {
+function Transcribe({ line, next }: { line: ListeningLine; next: (first: boolean) => void }) {
   const input = useRef<HTMLTextAreaElement>(null);
   const { noteMiss,logActivity } = useProgress();
   const [played,setPlayed] = useState(false);
@@ -168,7 +173,7 @@ function Transcribe({ line, next }: { line: Line; next: (first: boolean) => void
         logActivity('writing');
         if (!wordDiff(line.de,text).exact) {
           setMissed(true);
-          noteMiss({group:'Dictation',prompt:'Which sentence did you hear?',given:text,answer:line.de,
+          noteMiss({group:'Dictation',prompt:'Which sentence did you hear?',given:text,answer:line.de,stage:line.stage,
             why:line.rule ?? 'Replay the sentence and listen for the words in order.'});
         }
       }
@@ -192,7 +197,7 @@ function Transcribe({ line, next }: { line: Line; next: (first: boolean) => void
       </>}
     </form>
     {result && <div className="dictation-result" role="status">
-      <strong>{result.exact ? 'Correct!' : !text.trim() ? 'Listen again, then try writing it.' : 'Check the highlighted words.'}</strong>
+      <strong>{result.exact ? 'Correct!' : !text.trim() ? 'Listen again, then try writing it.' : correction(line.de,text)}</strong>
       {!result.exact && text.trim() && <p>You wrote · <span lang="de">{result.typed.map((t,i) => t.matched ? t.text + ' ' : <s key={i}>{t.text} </s>)}</span></p>}
       <p lang="de">{result.expected.map((t,i) => t.matched ? t.text + ' ' : <mark key={i}>{t.text} </mark>)}</p>
       {line.en && <p>{line.en}</p>}

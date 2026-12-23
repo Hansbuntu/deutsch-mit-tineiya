@@ -2648,6 +2648,42 @@ svg {
   margin-bottom: 56px;
 }
 
+.progress-overview { max-width: 920px; margin-inline: auto; }
+.progress-overview .section { margin-top: clamp(24px, 4vw, 40px); }
+.course-progress { padding: 6px 14px; }
+.course-progress .left-off-row + .left-off-row { border-top: 1px solid var(--line); border-radius: 0; }
+.course-progress .left-off-row { padding-block: 14px; }
+.progress-overview .section-title { margin-bottom: 14px; }
+.progress-overview .section-head { margin-bottom: 0; }
+.vocab-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 18px;
+  padding: clamp(16px, 3vw, 28px);
+}
+.vocab-summary .stat-card.stat-hero { padding: 0; gap: 16px; }
+.vocab-summary dl { margin: 0; font-size: .94rem; }
+.vocab-summary dl div, .topic-breakdown summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.vocab-summary dl div { padding-block: 6px; color: var(--ink-2); }
+.vocab-summary dd { font-weight: 600; margin: 0; color: var(--ink); }
+.topic-breakdown { border-top: 1px solid var(--line-strong); }
+.topic-breakdown summary { padding-block: 14px; cursor: pointer; }
+.topic-breakdown summary svg { width: 18px; height: 18px; flex-shrink: 0; }
+.topic-breakdown summary::-webkit-details-marker { display: none; }
+.topic-breakdown[open] { padding-bottom: 18px; }
+.topic-breakdown[open] summary svg { transform: rotate(90deg); }
+@media (max-width: 720px) {
+  .vocab-summary { grid-template-columns: minmax(0, 1fr); }
+  .vocab-summary dl { border-top: 1px solid var(--line); padding-top: 6px; }
+  .course-progress .left-off-row { padding-inline: 0; gap: 8px; }
+}
+
 .stat-card {
   padding: 24px;
   display: flex;

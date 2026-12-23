@@ -87,13 +87,16 @@ function PathOverview() {
           </div>
         </section>
       )}
-      <div className="a2-actions">
-        <Link to="/a2/skills-check" className="btn btn-ghost"><Icon name="target" /> Skills check</Link>
-        <Link to="/learn/map?level=a2" className="btn btn-ghost">Learning map</Link>
-        <Link to="/patterns?level=a2" className="btn btn-ghost"><Icon name="book-open" /> Sentence patterns</Link>
-        <Link to="/a1/practice/retell" className="btn btn-ghost"><Icon name="mic" /> Retell yesterday</Link>
-        <Link to="/grammatik/practice/connectors" className="btn btn-ghost"><Icon name="book-open" /> Connect ideas</Link>
-      </div>
+      <details className="path-options">
+        <summary>More practice and skills checks <Icon name="chevron-right" /></summary>
+        <div className="a2-actions">
+          <Link to="/a2/skills-check" className="btn btn-ghost"><Icon name="target" /> Skills check</Link>
+          <Link to="/learn/map?level=a2" className="btn btn-ghost">Learning map</Link>
+          <Link to="/patterns?level=a2" className="btn btn-ghost"><Icon name="book-open" /> Sentence patterns</Link>
+          <Link to="/a1/practice/retell" className="btn btn-ghost"><Icon name="mic" /> Retell yesterday</Link>
+          <Link to="/grammatik/practice/connectors" className="btn btn-ghost"><Icon name="book-open" /> Connect ideas</Link>
+        </div>
+      </details>
       <LessonList label="Everyday situations" ids={everyday} />
       <LessonList label="From your TikTok scripts" ids={A2_SCRIPT_IDS} />
     </div>

@@ -17,6 +17,7 @@ import { dueGrammarReviews } from '../lib/grammarLab';
 import { relativeDay } from '../lib/review';
 import { A1_UNIT_IDS } from '../data/a1Course';
 import { a1CompletedCount } from '../lib/a1Course';
+import { levelStages, statusOf } from '../lib/tutor';
 
 export function Progress() {
   const {
@@ -36,101 +37,86 @@ export function Progress() {
     reviewQueue,
     nextReview,
   } = useProgress();
+  const level = a1Progress.passedISO ? 'a2' : 'a1';
+  const stages = levelStages(level);
+  const confident = stages.filter(id => statusOf(tutor.skills[id]) === 'Confident').length;
+  const practised = stages.filter(id => tutor.skills[id]).length;
+  const completed = level === 'a1' ? a1CompletedCount(a1Progress)
+    : A2_LESSON_IDS.filter(id => a2StepsDone(a2Progress[id]) === A2_STEPS.length).length;
+  const totalLessons = level === 'a1' ? A1_UNIT_IDS.length : A2_LESSON_IDS.length;
   const startedLessons = A2_LESSON_IDS.filter((id) => a2StepsDone(a2Progress[id]) > 0);
   const practisedForms = grammarSkillIds.filter((id) => grammarProgress.attempts.some((attempt) => attempt.skill === id));
   const dueForms = dueGrammarReviews(grammarProgress, todayISO());
 
   return (
-    <div className="tab-page">
+    <div className="tab-page progress-overview">
       <HeroBackdrop className="tab-waves" />
       <header className="page-head rise">
         <div className="page-head-copy on-waves">
-          <span className="eyebrow">Your progress</span>
-          <h1 className="title-xl">How far you've come</h1>
-          <p className="lede">
-            Seeing a card, trying it, and recalling it on a later day are three different steps.
-          </p>
+          <h1 className="title-xl">Your progress</h1>
         </div>
       </header>
 
-      <div className="stats-grid rise-2">
-        <div className="surface stat-card stat-hero">
-          <ProgressRing value={frequencyListReviewed} secondary={frequencyListPractised} max={FREQUENCY_LIST_TARGET} />
-          <div>
-            <div className="stat-value">
-              {frequencyListReviewed}
-              <small> / {FREQUENCY_LIST_TARGET.toLocaleString('en')}</small>
-            </div>
-            <p className="stat-label">common words recalled in review</p>
-            {frequencyListPractised > 0 && (
-              <p className="glance-sub">
-                <span className="glance-swatch" aria-hidden="true" />
-                {frequencyListPractised.toLocaleString('en')} practised so far
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="surface stat-card">
-          <span className="stat-icon">
-            <Icon name="calendar" />
-          </span>
-          <div>
-            <div className="stat-value">{daysActive}</div>
-            <p className="stat-label">days active</p>
-          </div>
-        </div>
-        <div className="surface stat-card">
-          <span className="stat-icon">
-            <Icon name="cards" />
-          </span>
-          <div>
-            <div className="stat-value">{totalCardsReviewed}</div>
-            <p className="stat-label">cards recalled on the first try in a later review</p>
-          </div>
-        </div>
-        <div className="surface stat-card">
-          <span className="stat-icon">
-            <Icon name="chart" />
-          </span>
-          <div>
-            <div className="stat-value">{practisedThisWeek}</div>
-            <p className="stat-label">cards practised this week</p>
-          </div>
-        </div>
-      </div>
-
-      <section className="section" aria-labelledby="map-title">
-        <header className="section-head"><h2 className="section-title" id="map-title">Learning map</h2></header>
-        <Link to={a1Progress.passedISO ? '/learn/map?level=a2' : '/learn/map'} className="surface left-off-row">
-          <span className="left-off-icon"><Icon name="target" /></span>
-          <span className="left-off-copy"><strong>{Object.keys(tutor.skills).length} topics practised</strong>
-            <span>{Object.values(tutor.skills).filter(item => item && item.recalls >= 2).length} confident · {tutor.mistakes.length} to revisit</span></span>
-          <Icon name="arrow-right" />
-        </Link>
-      </section>
-
-      <section className="section" aria-labelledby="a1-progress-title">
-        <header className="section-head">
-          <h2 className="section-title" id="a1-progress-title">A1 path</h2>
-        </header>
-        <Link to="/a1" className="surface left-off-row">
+      <section aria-label="Course progress" className="surface course-progress">
+        <Link to={'/' + level} className="left-off-row">
           <span className="left-off-icon"><Icon name="book-open" /></span>
           <span className="left-off-copy">
-            <strong>{a1CompletedCount(a1Progress)} of {A1_UNIT_IDS.length} lessons complete</strong>
-            <span>{a1Progress.passedISO ? 'Checkpoint passed · A2 unlocked' :
-              a1Progress.checkpoint ? 'Checkpoint in progress' : 'Pass the checkpoint to unlock A2'}</span>
+            <strong>{level.toUpperCase()} path · {completed} of {totalLessons} lessons complete</strong>
+            <span>{level === 'a2' ? 'A1 checkpoint passed' : a1Progress.checkpoint ? 'Checkpoint in progress' :
+              completed === totalLessons ? 'Ready for the A1 checkpoint' : 'Pass the checkpoint to unlock A2'}</span>
           </span>
-          <Icon name="arrow-right" />
+          <Icon name="chevron-right" />
         </Link>
-        <div className="home-study-links">
-          <Link to="/a1/skills-check" className="btn btn-ghost">
-            <Icon name="target" /> {skillChecks.a1?.finishedISO ? 'A1 check results' : skillChecks.a1 ? 'Resume A1 check' : 'A1 skills check'}
+        <Link to={level === 'a2' ? '/learn/map?level=a2' : '/learn/map'} className="left-off-row">
+          <span className="left-off-icon"><Icon name="chart" /></span>
+          <span className="left-off-copy">
+            <strong>Learning map · {practised} of {stages.length} topics</strong>
+            <span>{practised ? confident + ' confident after review' : 'Practise a topic to get started'}</span>
+          </span>
+          <Icon name="chevron-right" />
+        </Link>
+        {tutor.mistakes.length > 0 && <Link to="/learn/mistakes" className="left-off-row">
+          <span className="left-off-icon"><Icon name="pencil" /></span>
+          <span className="left-off-copy"><strong>Mistakes to revisit · {tutor.mistakes.length}</strong></span>
+          <Icon name="chevron-right" />
+        </Link>}
+      </section>
+      <nav className="home-study-links" aria-label="Skills checks">
+        {level === 'a2' && <Link to="/a1" className="btn btn-ghost">A1 path</Link>}
+        <Link to="/a1/skills-check" className="btn btn-ghost">
+          <Icon name="target" /> {skillChecks.a1?.finishedISO ? 'A1 check results' : skillChecks.a1 ? 'Resume A1 check' : 'A1 skills check'}
+        </Link>
+        {a1Progress.passedISO && (
+          <Link to="/a2/skills-check" className="btn btn-ghost">
+            <Icon name="target" /> {skillChecks.a2?.finishedISO ? 'A2 check results' : skillChecks.a2 ? 'Resume A2 check' : 'A2 skills check'}
           </Link>
-          {a1Progress.passedISO && (
-            <Link to="/a2/skills-check" className="btn btn-ghost">
-              <Icon name="target" /> {skillChecks.a2?.finishedISO ? 'A2 check results' : skillChecks.a2 ? 'Resume A2 check' : 'A2 skills check'}
-            </Link>
-          )}
+        )}
+      </nav>
+
+      <section className="section" aria-labelledby="vocabulary-title">
+        <h2 className="section-title" id="vocabulary-title">Vocabulary</h2>
+        <div className="surface vocab-summary">
+          <div className="stat-card stat-hero">
+            <ProgressRing value={frequencyListReviewed} secondary={frequencyListPractised} max={FREQUENCY_LIST_TARGET} />
+            <div>
+              <div className="stat-value">
+                {frequencyListReviewed}
+                <small> / {FREQUENCY_LIST_TARGET.toLocaleString('en')}</small>
+              </div>
+              <p className="stat-label">common words recalled in review</p>
+              {frequencyListPractised > 0 && (
+                <p className="glance-sub">
+                  <span className="glance-swatch" aria-hidden="true" />
+                  {frequencyListPractised.toLocaleString('en')} practised so far
+                </p>
+              )}
+            </div>
+          </div>
+          <dl>
+            <div><dt>Days active</dt><dd>{daysActive}</dd></div>
+            <div><dt>Cards practised this week</dt><dd>{practisedThisWeek}</dd></div>
+            <div><dt>Cards recalled on the first try in a later review</dt><dd>{totalCardsReviewed}</dd></div>
+          </dl>
         </div>
       </section>
 
@@ -207,7 +193,7 @@ export function Progress() {
               const due = grammarProgress.due[id];
               const status = ready ? 'Review ready' : due ? `Review scheduled · ${relativeDay(due)}` : independent ? 'Reviewed independently' : 'Practised';
               return (
-                <Link key={id} to={ready ? `/grammatik/review/${id}` : isWhichSkill(id) ? '/grammatik/which' : '/grammatik'} className="left-off-row">
+                <Link key={id} to={ready ? `/grammatik/review/${id}` : isWhichSkill(id) ? '/grammatik/which' : '/grammatik?tool=articles'} className="left-off-row">
                   <span className="left-off-icon"><Icon name={independent && !grammarProgress.due[id] ? 'check' : 'target'} /></span>
                   <span className="left-off-copy">
                     <strong>{grammarSkills[id].name} · <span lang="de">{grammarSkills[id].form}</span></strong>
@@ -221,56 +207,58 @@ export function Progress() {
         </section>
       )}
 
-      {TOPIC_GROUP_ORDER.map((group) => {
-        const groupTopics = topics.filter((t) => t.group === group);
-        if (groupTopics.length === 0) return null;
-        const groupProgress = groupTopics.map((t) => topicProgress(t.id));
-        const groupTotal = groupProgress.reduce((sum, p) => sum + p.total, 0);
-        const groupSeen = groupProgress.reduce((sum, p) => sum + p.seen, 0);
-        const groupPractised = groupProgress.reduce((sum, p) => sum + p.practised, 0);
-        const groupReviewed = groupProgress.reduce((sum, p) => sum + p.reviewed, 0);
+      <section className="section" aria-labelledby="breakdown-title">
+        <h2 id="breakdown-title" className="section-title">Cards by topic</h2>
+        {TOPIC_GROUP_ORDER.map((group) => {
+          const groupTopics = topics.filter((t) => t.group === group);
+          if (groupTopics.length === 0) return null;
+          const groupProgress = groupTopics.map((t) => topicProgress(t.id));
+          const groupTotal = groupProgress.reduce((sum, p) => sum + p.total, 0);
+          const groupSeen = groupProgress.reduce((sum, p) => sum + p.seen, 0);
+          const groupPractised = groupProgress.reduce((sum, p) => sum + p.practised, 0);
+          const groupReviewed = groupProgress.reduce((sum, p) => sum + p.reviewed, 0);
 
-        return (
-          <section key={group} className="section">
-            <header className="section-head">
-              <div className="section-head-copy">
-                <h2 className="section-title">{TOPIC_GROUP_LABELS[group]}</h2>
+          return (
+            <details key={group} className="topic-breakdown">
+              <summary>
+                <span className="left-off-copy">
+                  <strong>{TOPIC_GROUP_LABELS[group]}</strong>
+                  <span>{groupSeen} of {groupTotal} seen · {groupPractised} practised · {groupReviewed} recalled</span>
+                </span>
+                <Icon name="chevron-right" />
+              </summary>
+              <div className="surface topic-rows">
+                {groupTopics.map((topic) => {
+                  const { total, seen, practised, reviewed } = topicProgress(topic.id);
+                  return (
+                    <Link
+                      key={topic.id}
+                      to={`/thema/${topic.id}`}
+                      className="topic-row"
+                    >
+                      <span className="topic-row-name">
+                        <span className="topic-row-icon">
+                          <SceneIcon name={topic.icon} />
+                        </span>
+                        <span className="topic-evidence">
+                          <span>{topic.name}</span>
+                          {practised > 0 && <small>{practised} practised{reviewed > 0 && ` · ${reviewed} recalled`}</small>}
+                        </span>
+                      </span>
+                      <div className="meter meter-sage">
+                        <span style={{ width: `${total ? (seen / total) * 100 : 0}%` }} />
+                      </div>
+                      <span className="topic-row-count">
+                        <strong>{seen}</strong> / {total} seen
+                      </span>
+                    </Link>
+                  );
+                })}
               </div>
-              <span className="section-count">
-                {groupSeen} of {groupTotal} seen · {groupPractised} practised · {groupReviewed} recalled
-              </span>
-            </header>
-            <div className="surface topic-rows">
-              {groupTopics.map((topic) => {
-                const { total, seen, practised, reviewed } = topicProgress(topic.id);
-                return (
-                  <Link
-                    key={topic.id}
-                    to={`/thema/${topic.id}`}
-                    className="topic-row"
-                  >
-                    <span className="topic-row-name">
-                      <span className="topic-row-icon">
-                        <SceneIcon name={topic.icon} />
-                      </span>
-                      <span className="topic-evidence">
-                        <span>{topic.name}</span>
-                        {practised > 0 && <small>{practised} practised{reviewed > 0 && ` · ${reviewed} recalled`}</small>}
-                      </span>
-                    </span>
-                    <div className="meter meter-sage">
-                      <span style={{ width: `${total ? (seen / total) * 100 : 0}%` }} />
-                    </div>
-                    <span className="topic-row-count">
-                      <strong>{seen}</strong> / {total} seen
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
+            </details>
+          );
+        })}
+      </section>
 
       <ProgressBackup />
 

@@ -3,6 +3,20 @@
   margin-inline: auto;
 }
 
+.path-options { margin-top: 16px; }
+.path-options summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 500;
+  color: var(--accent);
+}
+.path-options summary::-webkit-details-marker { display: none; }
+.path-options[open] summary svg { transform: rotate(90deg); }
+.path-options .a2-actions { margin-top: 6px; }
+
 .a2-heading {
   display: grid;
   justify-items: start;

@@ -6,7 +6,10 @@ import { SoundButton } from '../components/SoundButton';
 import { A1_UNIT_IDS, A1_UNITS } from '../data/a1Course';
 import { A2_LESSON_IDS, A2_STEPS, a2Lessons, a2LessonPath, isA2LessonId } from '../data/a2Lessons';
 import { patterns, exampleText, type Pattern, type PatternId, type Reply, type Term } from '../data/patterns';
-import { checkReply } from '../lib/patternAnswer';
+import type { StageId } from '../data/course';
+import { stageFor } from '../lib/tutor';
+import { PracticeMic } from '../components/PracticeResponse';
+import { checkReply, correction } from '../lib/patternAnswer';
 import { useProgress } from '../lib/progress';
 import { relativeDay } from '../lib/review';
 import { shuffle } from '../lib/text';
@@ -132,8 +135,8 @@ function Round({ id }: { id: PatternId }) {
         <button type="button" className="btn btn-primary pattern-start" onClick={next}>Practise this pattern <Icon name="arrow-right" /></button>
       </> : <>
         {step <= 5 && <p className="a2-step-label">{step <= 3 ? 'Core vocabulary' : step === 4 ? 'Grammar' : 'Your reply'} · {step} of 5</p>}
-        {step <= 4 && <Choice key={step} pattern={pattern} term={terms[step - 1]} next={next} aid={aid} />}
-        {step === 5 && <Compose reply={reply} review={review} aid={aid} rule={pattern.rule}
+        {step <= 4 && <Choice key={step} stage={stageFor(id)} pattern={pattern} term={terms[step - 1]} next={next} aid={aid} />}
+        {step === 5 && <Compose stage={stageFor(id)} reply={reply} review={review || !!scores[id]} aid={aid} rule={pattern.rule}
           finish={(typed, model) => {
             setMatched(model);
             completePattern(id, !assisted && typed);
@@ -166,7 +169,7 @@ function Round({ id }: { id: PatternId }) {
 }
 
 interface Actions { aid: () => void; next: () => void }
-export function Choice({ pattern, term, next, aid }: Actions & { pattern: Pattern; term?: Term }) {
+export function Choice({ pattern, term, next, aid, stage }: Actions & { stage?: StageId; pattern: Pattern; term?: Term }) {
   const { noteMiss } = useProgress();
   const [gap, en, answer, ...mistakes] = pattern.contrast;
   const correct = term?.[0] ?? answer;
@@ -183,7 +186,7 @@ export function Choice({ pattern, term, next, aid }: Actions & { pattern: Patter
         onClick={() => {
           if (option !== correct && !choice) noteMiss({ group: term ? 'Vocabulary' : 'Grammar',
             prompt: term ? 'How do you say “' + term[1] + '”?' : gap + ' · ' + en, given: option, answer: correct,
-            why: term ? term[2] : pattern.rule });
+            stage, why: term ? term[2] : pattern.rule });
           setChoice(option); if (option !== correct) aid();
         }}>{option}
         {choice === option && <Icon name={right ? 'check' : 'x'} />}
@@ -201,13 +204,17 @@ export function Choice({ pattern, term, next, aid }: Actions & { pattern: Patter
   </>;
 }
 
-export function Compose({ reply, review, aid, rule, finish }: {
-  reply: Reply; review: boolean; aid: () => void; rule: string; finish: (typed: boolean, model: string) => void;
+export function Compose({ reply, review, aid, rule, finish, stage, speaking = false, retry = false, title, audio, starter = false }: {
+  stage?: StageId; speaking?: boolean; retry?: boolean; title?: string; audio?: string; starter?: boolean;
+  reply: Reply; review: boolean; aid: () => void; rule: string; finish: (typed: boolean, model: string, spoken:boolean) => void;
 }) {
   const [situation, en, model] = reply;
-  const { noteMiss } = useProgress();
+  const { noteMiss, tutor } = useProgress();
+  const evidence = stage && tutor.skills[stage];
   const attempted = useRef(false);
-  const [typed, setTyped] = useState(review);
+  const [firstWord,setFirstWord] = useState(false);
+  const [spoken,setSpoken] = useState(false);
+  const [typed, setTyped] = useState(review || !!evidence);
   const [input, setInput] = useState('');
   const [bank] = useState(() => {
     const words = model.replace(/[.,?!]/g, '').split(' ');
@@ -222,20 +229,23 @@ export function Compose({ reply, review, aid, rule, finish }: {
   const result = checkReply(reply, text);
   const toggle = (i: number) => {
     setChecked(false);
+    setRevealed('');
     setPicked(picked.includes(i) ? picked.filter(n => n !== i) : [...picked, i]);
   };
 
   return <>
-    <h2>What would you say?</h2>
-    <p className="a2-context">{situation}</p>
-    <p className="a2-message">{en}</p>
+    <h2>{title ?? 'What would you say?'}</h2>
+    {situation && <p className="a2-context">{situation}</p>}
+    {audio && <SoundButton text={audio} label="the prompt" />}
+    {en && <p className="a2-message">{en}</p>}
+    {firstWord && <p className="a2-note">Start with <strong lang="de">{model.split(' ')[0]}</strong></p>}
     <form onSubmit={(event) => {
       event.preventDefault();
       if (!text.trim()) return;
-      if (result.correct) return finish(typed, result.model);
-      if (!attempted.current) {
+      if (result.correct) return finish(typed, result.model, typed && spoken);
+      if (!retry && !attempted.current) {
         attempted.current = true;
-        noteMiss({ group: 'Sentence building', prompt: situation + ' · ' + en, given: text,
+        noteMiss({ group: 'Sentence building', prompt: [situation,en].filter(Boolean).join(' · '), given: text, stage, rebuild: reply, audio,
           answer: result.model, why: rule });
       }
       setChecked(true);
@@ -243,8 +253,9 @@ export function Compose({ reply, review, aid, rule, finish }: {
     }}>
       {typed ? <div className="a2-input">
         <label htmlFor="pattern-answer">Your German reply</label>
-        <textarea id="pattern-answer" lang="de" className="field-input" value={input} autoComplete="off" spellCheck={false}
-          onChange={event => { setInput(event.target.value); setChecked(false); }} />
+        <textarea id="pattern-answer" lang="de" className="field-input" value={input} maxLength={350} autoComplete="off" autoCorrect="off" spellCheck={false}
+          onChange={event => { setInput(event.target.value); setSpoken(false); setChecked(false); setRevealed(''); }} />
+        {speaking && <PracticeMic onTranscript={value=>{setInput(value);setSpoken(!!value);setChecked(false);setRevealed('');}} />}
       </div> : <>
         <p className="a2-context">Tap words in order. Tap again to remove.</p>
         <div className="pattern-bank pattern-line" aria-label="Your sentence" lang="de" aria-live="polite">
@@ -254,13 +265,19 @@ export function Compose({ reply, review, aid, rule, finish }: {
           {bank.map((word, i) => <button type="button" key={i} disabled={picked.includes(i)} className="btn btn-ghost" onClick={() => toggle(i)}>{word}</button>)}
         </div>
       </>}
-      {checked && <p className="a2-feedback a1-feedback-retry" role="status">
-        <strong>{result.hint} </strong>{rule}
-      </p>}
+      {checked && <div className="a2-feedback a1-feedback-retry">
+        <strong role="status">{correction(result.model,text)}</strong>
+        <details className="a1-transcript"><summary>More help</summary><p>{rule}</p></details>
+      </div>}
       {revealed && <p className="a2-feedback">One possible reply is <strong lang="de">{revealed}</strong></p>}
       <div className="a2-actions">
-        <button type="submit" className="btn btn-primary" disabled={!text.trim()}>Check reply</button>
-        <button type="button" className="btn btn-ghost" onClick={() => { if (typed) aid(); setTyped(!typed); setChecked(false); }}>
+        {checked ? <button type="button" className="btn btn-primary" onClick={() => {
+          setInput(''); setSpoken(false); setPicked([]); setChecked(false); setRevealed('');
+          if (typed) document.getElementById('pattern-answer')?.focus();
+        }}>Rebuild sentence</button> : <button type="submit" className="btn btn-primary" disabled={!text.trim()}>Check reply</button>}
+        {(starter || (evidence && !evidence.recalls && !retry)) && typed && !input && !firstWord && !checked && <button className="btn btn-ghost" type="button"
+          onClick={() => { aid(); setFirstWord(true); }}>First word</button>}
+        <button type="button" className="btn btn-ghost" onClick={() => { if (typed) aid(); setTyped(!typed); setChecked(false); setRevealed(''); }}>
           {typed ? 'Use word tiles' : 'Type instead'}
         </button>
         {checked && !revealed && <button type="button" className="btn btn-ghost" onClick={() => setRevealed(typed ? result.model : model)}>Show model</button>}

@@ -12,6 +12,8 @@ import { useProgress } from '../lib/progress';
 import { shuffle } from '../lib/text';
 import { speechRecognitionSupported, startListening, type ListenSession } from '../lib/voice';
 import { RetellPractice } from './RetellPractice';
+import { followUps } from '../data/followUps';
+import { Compose } from './Patterns';
 import './A2Path.css';
 import './A1Path.css';
 import './A1Practice.css';
@@ -217,9 +219,25 @@ function ConversationPractice() {
 }
 
 export function Conversation({ index, next }: { index: number; next?: () => void }) {
+  const { tutor, updateTutor, logActivity } = useProgress();
   const [step, setStep] = useState('start');
+  const [closing,setClosing] = useState('');
+  const rounds = tutor.conversations?.[index] ?? 0;
+  const extra = followUps[index]?.[rounds % followUps[index].length];
   const dialogue = dialogues[index];
   const turn = dialogue.turns[step];
+  if (!turn.replies && extra && !closing) return <>
+    <p className="a2-message" lang="de">{extra.question}</p>
+    <LessonAudio german={extra.question} canShowTranscript={false} />
+    <details className="a1-transcript"><summary>Show meaning</summary><p>{extra.meaning}</p></details>
+    <Compose reply={extra.reply} review speaking starter={!rounds} stage={extra.stage}
+      title="One more question" rule={extra.tip}
+      aid={() => {}} finish={(typed,_,spoken) => {
+        setClosing(extra.closing);
+        logActivity(spoken ? 'speaking' : typed ? 'writing' : 'reading');
+        updateTutor(t => ({...t,conversations:{...t.conversations,[index]:(t.conversations?.[index] ?? 0)+1}}));
+      }}/>
+  </>;
   return (
     <>
       <p className="a2-context">{dialogue.goal}</p>
@@ -228,10 +246,10 @@ export function Conversation({ index, next }: { index: number; next?: () => void
       ) : (
         <>
           <h2 className="a2-context">Conversation complete</h2>
-          <div className="a2-message a1-practice-audio-line"><span lang="de">{turn.de}</span><SoundButton text={turn.de} label={turn.de} /></div>
-          <p className="a2-note a2-context">{turn.en}</p>
+          <div className="a2-message a1-practice-audio-line"><span lang="de">{closing || turn.de}</span><SoundButton text={closing || turn.de} label="the response" /></div>
+          {!closing && <p className="a2-note a2-context">{turn.en}</p>}
           <div className="a2-actions">
-            <button type="button" className="btn btn-primary" onClick={next ?? (() => setStep('start'))}>{next ? 'Continue' : 'Try this conversation again'}</button>
+            <button type="button" className="btn btn-primary" onClick={next ?? (() => { setStep('start'); setClosing(''); })}>{next ? 'Continue' : 'Try this conversation again'}</button>
           </div>
         </>
       )}

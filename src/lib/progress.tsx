@@ -6,7 +6,8 @@ import { EMPTY_GRAMMAR_PROGRESS, GRAMMAR_REVIEW_DAYS, recordGrammarAttempt, type
 import { gradeCard, practiseCard, practisedOn, seeCard, type AnswerContext, type CardProgress } from './cardProgress';
 import { A1_CHECKPOINTS, A1_UNITS, type A1UnitId } from '../data/a1Course';
 import { a1AnswerLabel, a1CorrectLabel, a1NextCheckpoint, a1NextUnit, EMPTY_A1_PROGRESS, isA1Correct, scoreA1Checkpoint, type A1Progress } from './a1Course';
-import { checkSet, recordSkillCheck, skillCheckLabels, type SkillCheckLevel, type SkillCheckRun, type SkillCheckStep } from '../data/skillCheck';
+import { checkAdvice, checkSet, recordSkillCheck, skillCheckLabels, type SampleResult, type SkillCheckLevel, type SkillCheckRun, type SkillCheckStep } from '../data/skillCheck';
+import { productionTask } from '../data/production';
 import type { PatternId } from '../data/patterns';
 import { duePatterns, finishPattern, type PatternProgress } from './patternProgress';
 import { emptyTutor, recordMiss, stageFor, type Tutor, type Miss } from './tutor';
@@ -132,7 +133,7 @@ interface ProgressContextValue {
   saveA1Answer: (index: number, answer: string) => void;
   submitA1Checkpoint: () => void;
   skillChecks: Partial<Record<SkillCheckLevel, SkillCheckRun>>;
-  saveSkillCheckStep: (level: SkillCheckLevel, step: SkillCheckStep, result: boolean[], choices?: number[]) => void;
+  saveSkillCheckStep: (level: SkillCheckLevel, step: SkillCheckStep, result: boolean[], choices?: number[], sample?: SampleResult) => void;
   restartSkillCheck: (level: SkillCheckLevel) => void;
   a2Progress: A2Progress;
   openA2Step: (lesson: A2LessonId, skill: A2Skill) => void;
@@ -228,24 +229,34 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       activity: state.activity ?? {},
       a1Progress: state.a1 ?? EMPTY_A1_PROGRESS,
       skillChecks: state.skillChecks ?? {},
-      saveSkillCheckStep: (level, step, result, choices) =>
+      saveSkillCheckStep: (level, step, result, choices, sample) =>
         setState((s) => {
           if (level === 'a2' && !s.a1?.passedISO) return s;
           const previous = s.skillChecks?.[level];
           const saved = recordSkillCheck(previous, level, step, result, todayISO());
           if (!saved || saved === previous) return s;
           const run = choices ? { ...saved, choices: { ...saved.choices, [step]: choices } } : saved;
+          if (sample && (step === 'write' || step === 'speak')) run.samples = { ...saved.samples, [step]: sample };
           let tutor = s.tutor ?? emptyTutor;
           // Keep solutions out of the notebook until the entire assessment is submitted.
           if (run.finishedISO) {
             const set = checkSet(level,run);
+            tutor = { ...tutor, focus: { ...tutor.focus, [level]: checkAdvice(run).focus } };
+            for (const part of ['write','speak'] as const) {
+              const attempt = run.samples?.[part];
+              if (!attempt || attempt.matched || attempt.mode === 'self') continue;
+              const {stage,reply} = productionTask(level,run.version,part);
+              tutor = recordMiss(tutor, {group: skillCheckLabels[part], prompt: reply[1], stage, rebuild: reply,
+                given: '', answer: reply[2], why: reply[0]}, today);
+            }
             for (const part of ['listen','read','grammar','vocabulary'] as const) {
               const task = set[part];
               task.questions.forEach((q,i) => {
                 const selected = run.choices?.[part]?.[i];
                 if (selected === undefined || !q.options[selected] || selected === q.correct) return;
                 tutor = recordMiss(tutor, { group: level.toUpperCase() + ' · ' + skillCheckLabels[part],
-                  prompt: [task.german, q.prompt].filter(Boolean).join(' · '), given: q.options[selected],
+                  prompt: [part === 'listen' ? '' : task.german, q.prompt].filter(Boolean).join(' · '),
+                  audio: part === 'listen' ? task.german : undefined, given: q.options[selected],
                   answer: q.options[q.correct], why: q.feedback }, today);
               });
             }
@@ -256,7 +267,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const run = s.skillChecks?.[level];
         if (!run?.finishedISO) return s;
         return { ...s, skillChecks: { ...s.skillChecks, [level]: {
-          version: run.version ? 0 : 1, results: {}, previous: { results: run.results, finishedISO: run.finishedISO },
+          version: run.version ? 0 : 1, results: {}, previous: {
+            results: run.results, finishedISO: run.finishedISO, samples: run.samples, version: run.version ?? 0,
+          },
         } } };
       }),
       completeA1Question: (unit, index, answer) =>
@@ -298,7 +311,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           if (!a1 || !attempt || !result) return s;
           const tutor = result.missed.reduce((current, { question, answer }) => recordMiss(current, {
             group: 'A1 checkpoint', stage: stageFor(question.unit),
-            prompt: (question.kind !== 'write' && question.context ? question.context + ' · ' : '') + question.prompt,
+            prompt: (question.kind === 'read' && question.context ? question.context + ' · ' : '') + question.prompt,
+            audio: question.kind === 'listen' ? question.context : undefined,
             given: a1AnswerLabel(question, answer), answer: a1CorrectLabel(question), why: question.feedback,
           }, today), s.tutor ?? emptyTutor);
           return {
@@ -324,6 +338,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           ...s,
           tutor: item ? recordMiss(s.tutor ?? emptyTutor, {
             group: 'Grammar · ' + grammarSkills[attempt.skill].name,
+            stage: attempt.skill === 'accusative' ? 'object' : attempt.skill === 'dative' ? s.a1?.passedISO ? 'cases' : 'transport' : 'nouns',
             prompt: [item.before, '___', item.after].join(' ').trim(),
             given: attempt.answer, answer: grammarSkills[attempt.skill].form, why: item.explanation,
           }, dateISO) : s.tutor,
