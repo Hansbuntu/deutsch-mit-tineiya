@@ -21,6 +21,9 @@ const A1Checkpoint = lazy(() => import('./pages/A1Path').then((m) => ({ default:
 const SkillCheck = lazy(() => import('./pages/SkillCheck').then((m) => ({ default: m.SkillCheck })));
 const A2Path = lazy(() => import('./pages/A2Path').then((m) => ({ default: m.A2Path })));
 const GrammarLab = lazy(() => import('./pages/GrammarLab').then((m) => ({ default: m.GrammarLab })));
+const Practice = lazy(() => import('./pages/Practice'));
+const Patterns = lazy(() => import('./pages/Patterns'));
+const Learn = lazy(() => import('./pages/Learn'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -41,6 +44,7 @@ function App() {
             <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
               <Routes>
                 <Route path="/" element={<Home />} />
+                <Route path="/learn/:view?" element={<Learn />} />
                 <Route path="/a1" element={<A1Path />} />
                 <Route path="/a1/essentials" element={<Essentials />} />
                 <Route path="/a1/practice/:activity" element={<A1Practice />} />
@@ -51,6 +55,8 @@ function App() {
                 <Route path="/a2/:lessonId" element={<A2Path />} />
                 <Route path="/a2/skills-check" element={<SkillCheck key="a2" level="a2" />} />
                 <Route path="/grammatik" element={<GrammarLab />} />
+                <Route path="/practice/:mode" element={<Practice />} />
+                <Route path="/patterns/:patternId?" element={<Patterns />} />
                 <Route path="/grammatik/practice" element={<GrammarLab practice />} />
                 <Route path="/grammatik/practice/:activity" element={<A1Practice grammar />} />
                 <Route path="/grammatik/which" element={<GrammarLab lesson="which" />} />

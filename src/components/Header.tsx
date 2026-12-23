@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Icon, type UiIconName } from './Icon';
 import { useProgress } from '../lib/progress';
+import { dueStages } from '../lib/tutor';
 import { applyTheme, currentTheme, type Theme } from '../lib/theme';
 
 const NAV: { to: string; label: string; icon: UiIconName }[] = [
@@ -15,17 +16,20 @@ const NAV: { to: string; label: string; icon: UiIconName }[] = [
 function useIsActive() {
   const { pathname } = useLocation();
   return (to: string) => (
-    to === '/' ? pathname === '/' || pathname.startsWith('/thema') || /^\/(a1|a2|grammatik)(?:\/|$)/.test(pathname) : pathname.startsWith(to)
+    to === '/' ? pathname === '/' || pathname.startsWith('/thema') || /^\/(a1|a2|grammatik|learn|patterns|practice)(?:\/|$)/.test(pathname) : pathname.startsWith(to)
   );
 }
 
-/** Small count on the Review tab — how many cards are due today. */
+/** Count both cards and sentence patterns due today. */
 function DueBadge({ to }: { to: string }) {
-  const { reviewQueue } = useProgress();
-  if (to !== '/wiederholen' || reviewQueue.length === 0) return null;
-  const count = reviewQueue.length > 99 ? '99+' : String(reviewQueue.length);
+  const { reviewQueue, patternQueue, tutor, dateISO, a1Progress } = useProgress();
+  if (to !== '/wiederholen') return null;
+  const due = reviewQueue.length + patternQueue.length + dueStages(tutor, dateISO, !!a1Progress.passedISO).length +
+    tutor.mistakes.filter(item => item.next <= dateISO).length;
+  if (due === 0) return null;
+  const count = due > 99 ? '99+' : String(due);
   return (
-    <span className="nav-badge" aria-label={`${reviewQueue.length} due`}>
+    <span className="nav-badge" aria-label={`${due} due`}>
       {count}
     </span>
   );

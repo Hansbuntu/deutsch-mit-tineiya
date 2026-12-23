@@ -9,6 +9,7 @@ import { useProgress, type TopicProgress } from '../lib/progress';
 import { candidatePicks, rankPicks } from '../lib/recommend';
 import { a1HomePick } from '../lib/a1Course';
 import { TodaysPick } from '../components/TodaysPick';
+import { DailyLesson } from '../components/DailyLesson';
 import { Welcome } from '../components/HowItWorks';
 import { InstallApp } from '../components/InstallApp';
 import { HeroBackdrop } from '../components/HeroBackdrop';
@@ -141,16 +142,22 @@ export function Home() {
           <span className="eyebrow">{greeting(new Date())}, Tineiya</span>
           <h1 className="display">Practise German</h1>
         </div>
-        <TodaysPick key={`${today}-${pathPick?.label ?? 'adaptive'}`} ranked={rankedPicks} todayISO={today} path={pathPick} />
-        {a2Unlocked && resume && (
-          <nav className="surface home-choices" aria-label="Resume practice">
+        <DailyLesson />
+        <nav className="surface home-choices" aria-label="More ways to learn">
+          <TodaysPick key={`${today}-${pathPick?.label ?? 'adaptive'}`} ranked={rankedPicks} todayISO={today} path={pathPick} />
+          <Link to={a2Unlocked ? '/learn/map?level=a2' : '/learn/map'} className="left-off-row">
+            <span className="left-off-icon"><Icon name="chart" /></span>
+            <span className="left-off-copy"><strong>Learning map</strong><span>Topics, progress and mistakes</span></span>
+            <Icon name="chevron-right" />
+          </Link>
+          {a2Unlocked && resume && (
             <Link to={resume.href} className="left-off-row">
               <span className="left-off-icon"><Icon name="arrow-right" /></span>
               <span className="left-off-copy"><strong>Continue</strong><span>{resume.title}</span></span>
               <Icon name="chevron-right" />
             </Link>
-          </nav>
-        )}
+          )}
+        </nav>
       </section>
 
       <section className="section" aria-labelledby="home-browse-title">
@@ -161,6 +168,9 @@ export function Home() {
             <Icon name="book-open" /> {a2Unlocked ? 'View A2 path' : 'View A1 path'}
           </Link>
           <Link to="/grammatik" className="btn btn-ghost home-a2-link"><Icon name="target" /> Grammar Lab</Link>
+          <Link to="/practice/read" className="btn btn-ghost home-a2-link"><Icon name="book-open" /> Guided reading</Link>
+          <Link to="/practice/dictation" className="btn btn-ghost home-a2-link"><Icon name="type" /> Dictation</Link>
+          <Link to="/practice/think" className="btn btn-ghost home-a2-link"><Icon name="lightbulb" /> Think in German</Link>
           <Link to="/generieren" className="btn btn-ghost home-a2-link"><Icon name="sparkles" /> Random sentence</Link>
           <Link to="/generieren?mode=listen" className="btn btn-ghost home-a2-link"><Icon name="volume" /> Listening practice</Link>
         </div>

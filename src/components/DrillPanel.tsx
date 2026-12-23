@@ -17,7 +17,7 @@ const COPY: Record<DrillKind, { eyebrow: string; title: string }> = {
 
 export function DrillPanel({ drill, onAnswer, onRetry }: {
   drill: Drill;
-  onAnswer: (correct: boolean, firstTry: boolean) => void;
+  onAnswer: (correct: boolean, firstTry: boolean, choice: string) => void;
   onRetry: () => void;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -28,7 +28,7 @@ export function DrillPanel({ drill, onAnswer, onRetry }: {
   const select = (optionId: string) => {
     if (selectedId) return;
     setSelectedId(optionId);
-    onAnswer(optionId === drill.correctOptionId, !isRetry);
+    onAnswer(optionId === drill.correctOptionId, !isRetry, optionId);
   };
 
   const tryAgain = () => {

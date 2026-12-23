@@ -1,0 +1,55 @@
+.tutor-page .pattern-index { margin-top: 16px; }
+.tutor-page .pattern-index > a > div { flex: 1; }
+.tutor-number { font: 500 .8rem var(--font-mono); }
+.tutor-info { margin: 12px 0; color: var(--ink-2); line-height: 1.55; }
+.tutor-info summary {
+  color: var(--sage-strong);
+  cursor: pointer;
+  padding: 10px 0;
+  min-height: 44px;
+  font-weight: 600;
+}
+.tutor-info p { margin-bottom: 8px; }
+.tutor-miss { margin-top: 18px; border-top: 1px solid var(--line-strong); padding-top: 18px; }
+.tutor-miss s { color: var(--danger); }
+.tutor-miss .tutor-info { margin: 4px 0; }
+.tutor-progress {
+  margin-bottom: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: .9rem;
+}
+.tutor-progress:focus { outline: none; }
+.tutor-progress progress { height: 8px; accent-color: var(--accent); flex: 1; min-width: 0; }
+.tutor-forms { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; margin: 18px 0 12px; }
+.tutor-forms .btn { border-radius: var(--r-sm); padding: 7px 3px; height: auto; font-size: .82rem; line-height: 1.25; }
+.tutor-forms .btn[aria-pressed=true], .tutor-forms .btn[aria-pressed=true]:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.tutor-forms [aria-pressed=false] { border-color: var(--line-strong); }
+.tutor-page .pattern-help { border: 0; background: transparent; }
+.tutor-page .a1-phrases { margin-top: 0; }
+.tutor-page .a1-phrases p { margin: 0; }
+.tutor-example {
+  background: var(--bg-sunken);
+  border-radius: var(--r-md);
+  padding: clamp(12px, 4vw, 24px);
+  display: grid;
+  align-items: center;
+  gap: 7px;
+  grid-template-columns: minmax(0,1fr) 44px;
+}
+.tutor-example p[lang] {
+  grid-column: 1 / -1;
+  font: 500 clamp(1.55rem, 5vw, 2.15rem)/1.45 var(--font-display);
+}
+.tutor-example mark {
+  color: inherit;
+  background: var(--gold-tint);
+  border-bottom: 2px solid var(--gold);
+}
+.tutor-example p + p { color: var(--ink-2); }
+.tutor-page .option { white-space: normal; overflow-wrap: anywhere; }
+.tutor-page .btn { white-space: normal; }

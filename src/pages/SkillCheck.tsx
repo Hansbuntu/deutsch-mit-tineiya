@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon';
 import { LessonAudio } from '../components/LessonAudio';
 import { PracticeResponse } from '../components/PracticeResponse';
 import {
-  nextSkillCheckStep, skillCheckLabels, skillChecks, skillCheckSteps,
+  checkSet, nextSkillCheckStep, skillCheckLabels, skillChecks, skillCheckSteps,
   type SkillCheckLevel, type SkillCheckRun, type SkillCheckStep,
 } from '../data/skillCheck';
 import { useProgress } from '../lib/progress';
@@ -17,10 +17,10 @@ export function SkillCheck({ level }: { level: SkillCheckLevel }) {
   const { a1Progress, skillChecks: savedChecks, saveSkillCheckStep, restartSkillCheck } = useProgress();
   const run = savedChecks[level];
   const [started, setStarted] = useState(false);
-  const set = skillChecks[level];
+  const set = checkSet(level, run);
   const step = nextSkillCheckStep(run);
-  const title = `${level.toUpperCase()} four-skill check`;
-  const save = (values: boolean[]) => { if (step) saveSkillCheckStep(level, step, values); };
+  const title = `${level.toUpperCase()} skills check`;
+  const save = (values: boolean[], choices?: number[]) => { if (step) saveSkillCheckStep(level, step, values, choices); };
   const section = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -45,22 +45,22 @@ export function SkillCheck({ level }: { level: SkillCheckLevel }) {
         <section ref={section} tabIndex={-1} className="surface a2-task">
           <CheckResults run={run} level={level} />
           <div className="a2-actions">
-            <button type="button" className="btn btn-ghost" onClick={() => { setStarted(true); restartSkillCheck(level); }}>Practise this check again</button>
+            <button type="button" className="btn btn-ghost" onClick={() => { setStarted(true); restartSkillCheck(level); }}>Try the other scenario</button>
           </div>
         </section>
       ) : step && (started || run) ? (
         <section className="surface a2-task" key={step} ref={section} tabIndex={-1}>
           <p className="a2-step-label">{skillCheckLabels[step]} · {skillCheckSteps.indexOf(step) + 1} of {skillCheckSteps.length}</p>
-          {step === 'listen' || step === 'read' ? (
+          {step !== 'speak' && step !== 'write' ? (
             <CheckChoices task={set[step]} listening={step === 'listen'} save={save} />
           ) : <PracticeResponse task={set[step]} speaking={step === 'speak'} onComplete={save} action={step === 'speak' ? 'See my results' : 'Save self-check and continue'} />}
         </section>
       ) : (
         <section className="surface a2-task">
-          <h2>Try all four skills in one situation</h2>
-          <p className="a2-context">Answer the listening and reading questions, then write a short reply and speak a response aloud. You’ll check your writing and speaking against examples.</p>
+          <h2>How much can you do on your own?</h2>
+          <p className="a2-context">Listen, read and answer questions on grammar and vocabulary. Then compare your writing and speaking with examples.</p>
           <p className="a2-context">This is an optional practice check. Your results are saved after each skill.</p>
-          <div className="a2-actions"><button type="button" className="btn btn-primary" onClick={() => setStarted(true)}>Start four-skill check</button></div>
+          <div className="a2-actions"><button type="button" className="btn btn-primary" onClick={() => setStarted(true)}>Start skills check</button></div>
         </section>
       )}
     </div>
@@ -68,19 +68,19 @@ export function SkillCheck({ level }: { level: SkillCheckLevel }) {
 }
 
 function CheckChoices({ task, listening, save }: {
-  task: typeof skillChecks.a1.listen; listening: boolean; save: (values: boolean[]) => void;
+  task: typeof skillChecks.a1.listen; listening: boolean; save: (values: boolean[], choices: number[]) => void;
 }) {
   const [answers, setAnswers] = useState<number[]>(() => task.questions.map(() => -1));
   const [played, setPlayed] = useState(false);
   return (
     <>
-      <h2>{listening ? 'Listen for the details' : 'Read the notice'}</h2>
+      <h2>{listening ? 'Listen for the details' : task.german ? 'Read the notice' : 'Choose the best answer'}</h2>
       {listening ? <LessonAudio german={task.german} onPlayed={() => setPlayed(true)} canShowTranscript={false} /> :
-        <p className="a2-message practice-response-text" lang="de">{task.german}</p>}
+        task.german && <p className="a2-message practice-response-text" lang="de">{task.german}</p>}
       <form onSubmit={(event) => {
         event.preventDefault();
         if ((listening && !played) || answers.includes(-1)) return;
-        save(task.questions.map(({ correct }, i) => correct === answers[i]));
+        save(task.questions.map(({ correct }, i) => correct === answers[i]), answers);
       }}>
         {task.questions.map(({ prompt, options }, question) => (
           <fieldset key={prompt} className="a2-choices a1-choices">
@@ -102,30 +102,31 @@ function CheckChoices({ task, listening, save }: {
 }
 
 function CheckResults({ run, level }: { run: SkillCheckRun; level: SkillCheckLevel }) {
-  const set = skillChecks[level];
+  const set = checkSet(level, run);
   return (
     <>
-      <h2>Your four-skill results</h2>
-      <p className="a2-context">Listening and reading are checked against the answer key. Writing and speaking show your self-check.</p>
+      <h2>Your results · {run.finishedISO}</h2>
+      <p className="a2-context">Writing and speaking are self-checked. The other sections use an answer key. This is practice for your level, not a qualification.</p>
       <div className="skill-check-results">
-        {skillCheckSteps.map((step) => <SkillResult key={step} step={step} result={run.results[step] ?? []} task={set[step]} />)}
+        {skillCheckSteps.map((step) => run.results[step] && <SkillResult key={step} step={step} result={run.results[step]} task={set[step]} previous={run.previous?.results[step]} />)}
       </div>
     </>
   );
 }
 
-function SkillResult({ step, result, task }: { step: SkillCheckStep; result: boolean[]; task: typeof skillChecks.a1[SkillCheckStep] }) {
+function SkillResult({ step, result, task, previous }: { step: SkillCheckStep; result: boolean[]; task: typeof skillChecks.a1[SkillCheckStep]; previous?: boolean[] }) {
   const count = result.filter(Boolean).length;
   const comprehension = 'questions' in task;
   return (
     <section>
       <h3>{skillCheckLabels[step]} <span>{count} of {result.length} {comprehension ? 'correct' : 'points covered'}</span></h3>
+      {previous && <p className="a2-note">Previous scenario · {previous.filter(Boolean).length} of {previous.length}</p>}
       {comprehension ? (<>
         <details className="a1-transcript">
-          <summary>{step === 'listen' ? 'Read the transcript and feedback' : 'See the notice and feedback'}</summary>
-          <p className="practice-response-text" lang="de">{task.german}</p>
+          <summary>{step === 'listen' ? 'Read the transcript and feedback' : 'See answers and feedback'}</summary>
+          {task.german && <p className="practice-response-text" lang="de">{task.german}</p>}
           <ul>{task.questions.map((item, i) => (
-            <li key={item.prompt}><strong>{result[i] ? 'Correct.' : 'Review this.'}</strong> {item.feedback}</li>
+            <li key={item.prompt}><strong>{result[i] ? 'Correct.' : 'Review this.'}</strong> {item.prompt} <b>{item.options[item.correct]}</b> · {item.feedback}</li>
           ))}</ul>
         </details>
       </>) : (

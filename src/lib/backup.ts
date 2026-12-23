@@ -13,6 +13,8 @@ const PREF_KEYS = [
   LAST_A2_KEY,
   'deutsch-mit-tineiya:review-mode',
   'deutsch-mit-tineiya:pick-history',
+  'deutsch-mit-tineiya:dictation:a1',
+  'deutsch-mit-tineiya:dictation:a2',
   // Scripts added in the app — the backup is their only copy off this device.
   'deutsch-mit-tineiya:my-scripts',
 ];

@@ -1,0 +1,74 @@
+.a2-page.language-practice { max-width: 740px; }
+.practice-tabs {
+  display: flex;
+  width: 100%;
+  gap: 4px;
+  margin-block: 8px 0;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.practice-tabs a {
+  flex: 1;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.18;
+  border-radius: var(--r-md);
+  padding: 6px 4px;
+}
+.practice-tabs a:hover { background: var(--sage-tint); }
+.practice-tabs a[aria-current=page] { background: var(--accent); color: var(--on-accent); }
+.practice-filter, .practice-filter label, .practice-library a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.practice-filter { margin-bottom: 18px; font-weight: 500; }
+.practice-filter label { min-width: 0; }
+.practice-filter a { flex-shrink: 0; text-decoration: underline; text-underline-offset: 4px; }
+.practice-filter select { min-width: 0; }
+.practice-library a {
+  border-bottom: 1px solid var(--line);
+  padding-block: 14px;
+  font: 500 1.2rem var(--font-display);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.practice-library a:hover { text-decoration: underline; }
+.practice-library h2:not(:first-child) { margin-top: 28px; }
+.language-practice article .a2-task, .language-practice article .reader-tools { margin-top: 20px; }
+.language-practice .a2-task .eyebrow { margin-bottom: 14px; }
+.language-practice textarea { height: auto; resize: vertical; margin-top: 18px; line-height: 1.5; }
+.language-practice .reading-top { margin-top: 12px; }
+.language-practice details { margin-top: 12px; color: var(--ink-2); }
+.language-practice summary { cursor: pointer; padding-block: 6px; }
+.dictation-result { margin-top: 12px; overflow-wrap: anywhere; }
+.dictation-result p { margin-top: 6px; color: var(--ink-2); }
+.dictation-result p[lang] { font: 500 1.4rem/1.5 var(--font-display); color: var(--ink); }
+.dictation-result s { color: var(--danger); }
+.dictation-result mark, .lab-sentence mark { background: var(--gold-tint); color: inherit; box-shadow: inset 0 -2px var(--gold); }
+.picture-prompt {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, var(--gold-tint), transparent 85%), var(--sage-tint);
+  border-radius: var(--r-lg);
+  height: clamp(110px, 18vh, 184px);
+}
+.language-practice .picture-prompt svg {
+  width: clamp(100px, 16vh, 160px);
+  height: clamp(100px, 16vh, 160px);
+  color: var(--sage-strong);
+}
+.language-practice .option { white-space: normal; overflow-wrap: anywhere; }
+.dictation-keys { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.dictation-keys button { padding: 4px; min-width: 44px; }
+@media(max-width:480px) {
+  .practice-tabs a { font-size: .88rem; }
+  .practice-filter { font-size: .9rem; gap: 6px; }
+}

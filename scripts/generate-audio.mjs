@@ -16,6 +16,11 @@ import path from 'path';
 
 import { allCards } from '../src/data/cards.ts';
 import { a1AudioTexts } from '../src/data/a1Course.ts';
+import { patternAudio } from '../src/data/patterns.ts';
+import { courseAudio } from '../src/data/course.ts';
+import { labAudio } from '../src/data/language.ts';
+import { readerAudio } from '../src/data/reader.ts';
+import { dictationLines } from '../src/data/dictation.ts';
 import { a1PracticeAudio } from '../src/data/a1Practice.ts';
 import { extendedPracticeAudio } from '../src/data/extendedPractice.ts';
 import { skillCheckAudio } from '../src/data/skillCheck.ts';
@@ -48,6 +53,10 @@ for (const card of allCards) {
   if (sentence?.de.trim()) uniqueTexts.set(audioKeyForText(sentence.de), sentence.de.trim());
 }
 for (const text of a1AudioTexts) uniqueTexts.set(audioKeyForText(text), text);
+for (const text of patternAudio) uniqueTexts.set(audioKeyForText(text), text);
+for (const text of courseAudio) uniqueTexts.set(audioKeyForText(text), text);
+for (const text of [...labAudio,...readerAudio]) uniqueTexts.set(audioKeyForText(text), text);
+for (const { de } of Object.values(dictationLines).flat()) uniqueTexts.set(audioKeyForText(de), de);
 for (const text of a1PracticeAudio.keys()) uniqueTexts.set(audioKeyForText(text), text);
 for (const text of [...extendedPracticeAudio, ...skillCheckAudio]) uniqueTexts.set(audioKeyForText(text), text);
 for (const text of essentialsAudioTexts) uniqueTexts.set(audioKeyForText(text), text);

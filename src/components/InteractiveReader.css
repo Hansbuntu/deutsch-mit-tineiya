@@ -1,0 +1,54 @@
+.reader-tools, .reading-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.reader-tools {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+  font-size: .94rem;
+}
+.reader-tools .btn { flex-shrink: 0; }
+.reader-p .reader-word {
+  font: inherit;
+  display: inline;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  border: none;
+  background: transparent;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  vertical-align: baseline;
+  letter-spacing: inherit;
+  text-align: left;
+}
+.reader-word:focus, .reader-word:hover {
+  background: var(--gold-tint);
+  box-shadow: inset 0 -2px var(--gold);
+}
+.word-sheet {
+  margin: auto;
+  border-radius: var(--r-xl);
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-lg);
+  width: min(450px, calc(100% - 28px));
+  max-height: 85dvh;
+  overflow-wrap: anywhere;
+}
+.word-sheet::backdrop { background: rgb(7 18 24 / .52); }
+.word-sheet > div { padding: 16px 22px 24px; }
+.word-sheet h2 { font: 500 2rem/1.25 var(--font-display); }
+.word-sheet p { margin-top: 8px; color: var(--ink-2); }
+.word-sheet .word-meaning { font-size: 1.15rem; color: var(--sage-strong); font-weight: 600; margin-bottom: 20px; }
+.word-context { margin-top: 18px; padding: 12px; border-radius: var(--r-md); background: var(--sage-tint); }
+.word-sheet .word-context p { font: 500 1.15rem/1.45 var(--font-display); margin: 0; color: var(--ink); }
+.word-sheet button { flex-shrink: 0; width: 44px; height: 44px; }
+@media(max-width: 600px) {
+  .word-sheet { margin: auto auto 10px; }
+  .reader-p .reader-word { line-height: 1.95; }
+}

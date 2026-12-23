@@ -10,6 +10,8 @@ import {
 import { checkGrammarAnswer, dueGrammarReviews, GRAMMAR_REVIEW_DAYS, pickGrammarReview } from '../lib/grammarLab';
 import { todayISO, useProgress } from '../lib/progress';
 import { shuffle } from '../lib/text';
+import { SentenceLab, VerbLab } from './GrammarTools';
+import './Practice.css';
 import './GrammarLab.css';
 
 export function GrammarLab({ practice = false, lesson = 'articles' }: { practice?: boolean; lesson?: 'articles' | 'which' }) {
@@ -19,7 +21,8 @@ export function GrammarLab({ practice = false, lesson = 'articles' }: { practice
   const which = lesson === 'which' || (reviewSkill ? isWhichSkill(reviewSkill) : false);
   const practiceCase = articleCaseIds.find((id) => id === params.get('case'));
   const teaching = !practice && !reviewSkill;
-  const backTo = teaching ? '/' : which ? '/grammatik/which' : '/grammatik';
+  const tool = which ? 'which' : params.get('tool') ?? 'sentences';
+  const backTo = teaching ? '/' : which ? '/grammatik/which' : '/grammatik?tool=articles';
   return (
     <div className="grammar-lab tab-page">
       <HeroBackdrop className="tab-waves" />
@@ -27,24 +30,27 @@ export function GrammarLab({ practice = false, lesson = 'articles' }: { practice
         <Link className="grammar-back" to={backTo}>
           <Icon name="arrow-left" /> {teaching ? 'Home' : 'Grammar Lab'}
         </Link>
-        <h1 className="title-xl">{reviewSkill ? grammarReviewTitle(reviewSkill) : which ? 'Which one?' : 'Cases and articles'}</h1>
-        {teaching && (which
-          ? <p className="lede">Learn how <span lang="de">welcher, welche</span> and <span lang="de">welches</span> change with the noun and its role.</p>
-          : <p className="lede">See how <span lang="de">der</span> changes when a masculine noun plays a different role.</p>)}
+        <h1 className="title-xl">{teaching ? 'Grammar Lab' : reviewSkill ? grammarReviewTitle(reviewSkill) : which ? 'Which one?' : 'Cases and articles'}</h1>
+        {teaching && <nav className="practice-tabs" aria-label="Grammar Lab lessons">
+          <Link to="/grammatik" aria-current={tool === 'sentences' ? 'page' : undefined}>Sentences</Link>
+          <Link to="/grammatik?tool=verbs" aria-current={tool === 'verbs' ? 'page' : undefined}>Verbs</Link>
+          <Link to="/grammatik?tool=articles" aria-current={tool === 'articles' ? 'page' : undefined}>Articles</Link>
+          <Link to="/grammatik/which" aria-current={which ? 'page' : undefined}>Which one?</Link>
+        </nav>}
       </header>
+      {reviewSkill ? <GrammarReview key={reviewSkill} skill={reviewSkill} backTo={backTo} /> : practice
+        ? <GrammarPractice key={which ? 'which' : practiceCase ?? 'articles'} skill={which ? undefined : practiceCase} which={which} backTo={backTo} />
+        : which ? <WhichLesson /> : tool === 'articles' ? <CaseLesson /> : tool === 'verbs' ? <VerbLab /> : <SentenceLab />}
+      {teaching && <GrammarReviews which={which} />}
       {teaching && (
-        <nav className="grammar-navigation" aria-label="Grammar Lab lessons">
-          <Link to="/grammatik" aria-current={which ? undefined : 'page'} className="btn btn-ghost">Cases and articles</Link>
-          <Link to="/grammatik/which" aria-current={which ? 'page' : undefined} className="btn btn-ghost">Which one?</Link>
+        <nav className="grammar-navigation lab-more" aria-label="Related practice">
+          <Link to="/learn/map" className="btn btn-ghost">Learning map</Link>
+          <Link to="/patterns" className="btn btn-ghost">Sentence patterns</Link>
           <Link to="/grammatik/practice/cases" className="btn btn-ghost">Cases in context</Link>
           <Link to="/grammatik/practice/modals" className="btn btn-ghost">Modals and negatives</Link>
           <Link to="/grammatik/practice/connectors" className="btn btn-ghost">Connect ideas</Link>
         </nav>
       )}
-      {reviewSkill ? <GrammarReview key={reviewSkill} skill={reviewSkill} backTo={backTo} /> : practice
-        ? <GrammarPractice key={which ? 'which' : practiceCase ?? 'articles'} skill={which ? undefined : practiceCase} which={which} backTo={backTo} />
-        : which ? <WhichLesson /> : <CaseLesson />}
-      {teaching && <GrammarReviews which={which} />}
     </div>
   );
 }

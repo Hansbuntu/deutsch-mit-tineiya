@@ -31,7 +31,7 @@ const HIDE_FOR_DRILL: Record<DrillKind, FlashcardHide> = {
 export function Session() {
   const { topicId = '' } = useParams();
   const topic = topicById(topicId);
-  const { markSeen, markPractice, markAnswer, notebookPagesDigitized, recordFor, topicProgress, logActivity } = useProgress();
+  const { markSeen, markPractice, markAnswer, notebookPagesDigitized, recordFor, topicProgress, logActivity, noteMiss } = useProgress();
 
   // Unseen, then seen without an attempt, then already practised.
   const deckFor = (id: string) => {
@@ -259,8 +259,15 @@ export function Session() {
               <DrillPanel
                 key={drill.id}
                 drill={drill}
-                onAnswer={(correct, firstTry) => {
+                onAnswer={(correct, firstTry, choice) => {
                   if (firstTry) {
+                    if (!correct) noteMiss({
+                      group: 'Flashcards · ' + drill.kind.replaceAll('-', ' '),
+                      prompt: drill.promptParts.join(drill.kind === 'meaning' || drill.kind === 'word-order' ? '' : ' ___ '),
+                      given: drill.options.find(o => o.id === choice)!.label,
+                      answer: drill.options.find(o => o.id === drill.correctOptionId)!.label,
+                      why: drill.note || 'Practise the full expression aloud, including the article or verb ending.',
+                    });
                     if (usedStudy) markPractice(currentCard.id);
                     else markAnswer(currentCard.id, correct);
                     logActivity('flashcards');

@@ -1,0 +1,62 @@
+.pattern-page { max-width: 740px; overflow-wrap: anywhere; }
+.pattern-page h1:focus { outline: none; }
+.pattern-index { padding: 20px clamp(18px, 4vw, 32px) 6px; }
+.pattern-index > a, .pattern-example {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.pattern-index > a { padding: 16px 0; }
+.pattern-index > a + a { border-top: 1px solid var(--line-strong); }
+.pattern-index > a:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
+.pattern-index h3 {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 3vw, 1.5rem);
+  font-weight: 500;
+}
+.pattern-index span, .pattern-en { color: var(--ink-2); font-size: .9375rem; }
+.pattern-index .pattern-status { color: var(--sage-strong); font-weight: 600; }
+.pattern-task .sound-btn { flex: 0 0 44px; min-height: 44px; }
+.pattern-examples .pattern-example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 4px 10px;
+}
+.pattern-examples .pattern-parts { grid-column: 1 / -1; }
+.pattern-example + .pattern-example {
+  border-top: 1px solid var(--line-strong);
+  margin-top: 17px;
+  padding-top: 17px;
+}
+.pattern-parts, .pattern-bank, .pattern-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pattern-parts > span { display: grid; align-content: end; gap: 4px; max-width: 100%; }
+.pattern-parts > span > span, .pattern-example [lang=de]:not(.pattern-parts) {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 4vw, 1.55rem);
+  font-weight: 500;
+}
+.pattern-parts > span > span { border-bottom: 2px solid var(--line-strong); }
+.pattern-parts [data-focus] > span { border-color: var(--gold); background: var(--gold-tint); }
+.pattern-parts small { color: var(--ink-2); font-size: .8rem; }
+.pattern-en { line-height: 1.4; }
+.pattern-task h2.pattern-terms-title { font-size: 1.375rem; margin-top: 22px; }
+.pattern-task .a1-phrases { margin-top: 4px; }
+.pattern-task .option, .pattern-bank .btn { white-space: normal; overflow-wrap: anywhere; }
+.pattern-start { margin-top: 18px; }
+.pattern-help { margin-top: 14px; min-height: 44px; cursor: pointer; border: 0; background: transparent; }
+.pattern-help + .pattern-examples { margin-top: 16px; }
+.pattern-bank { margin-block: 14px; }
+.pattern-bank .btn { padding-inline: 12px; max-width: 100%; }
+.pattern-line {
+  min-height: 64px;
+  padding: 9px;
+  border-radius: var(--r-md);
+  background: var(--bg-sunken);
+  border: 1px dashed var(--line-strong);
+}
+.pattern-line .btn { color: var(--sage-strong); background: var(--surface-raised); }

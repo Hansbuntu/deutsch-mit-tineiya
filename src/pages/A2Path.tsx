@@ -88,7 +88,9 @@ function PathOverview() {
         </section>
       )}
       <div className="a2-actions">
-        <Link to="/a2/skills-check" className="btn btn-ghost"><Icon name="target" /> Four-skill check</Link>
+        <Link to="/a2/skills-check" className="btn btn-ghost"><Icon name="target" /> Skills check</Link>
+        <Link to="/learn/map?level=a2" className="btn btn-ghost">Learning map</Link>
+        <Link to="/patterns?level=a2" className="btn btn-ghost"><Icon name="book-open" /> Sentence patterns</Link>
         <Link to="/a1/practice/retell" className="btn btn-ghost"><Icon name="mic" /> Retell yesterday</Link>
         <Link to="/grammatik/practice/connectors" className="btn btn-ghost"><Icon name="book-open" /> Connect ideas</Link>
       </div>
@@ -168,6 +170,7 @@ function Lesson({ id }: { id: A2LessonId }) {
       <header className="a2-heading on-waves">
         <Link className="a2-back" to="/a2"><Icon name="arrow-left" /> A2 path</Link>
         <h1 className="title-xl" lang={'topicId' in lesson ? 'de' : undefined}>{lesson.title}</h1>
+        <Link className="a2-back" to={`/patterns/${id}?from=lesson${activeSkill ? '&skill=' + activeSkill : ''}`}><Icon name="book-open" /> Explore the pattern</Link>
         {'topicId' in lesson && <Link className="a2-back" to={`/thema/${lesson.topicId}/passage`}>Read the original script <Icon name="arrow-right" /></Link>}
       </header>
       <div className="a2-layout">
@@ -214,7 +217,7 @@ function Lesson({ id }: { id: A2LessonId }) {
   );
 }
 
-function PlanningConversation({ onFinish }: { onFinish: (result: A2StepResult) => void }) {
+export function PlanningConversation({ onFinish }: { onFinish: (result: A2StepResult) => void }) {
   const { a2Progress, savePlanningTurn } = useProgress();
   const firstResult = a2Progress[FIRST_A2_LESSON]?.planningFirstTurn;
   const turn = useRef<HTMLHeadingElement>(null);
@@ -247,7 +250,7 @@ function PlanningConversation({ onFinish }: { onFinish: (result: A2StepResult) =
   );
 }
 
-function Comprehension({
+export function Comprehension({
   task,
   listening,
   onFinish,
@@ -262,8 +265,13 @@ function Comprehension({
   const [played, setPlayed] = useState(false);
   const correct = answer === task.correct;
   const ready = !listening || played || transcript;
+  const { noteMiss } = useProgress();
 
   const choose = (index: number) => {
+    if (index !== task.correct && answer === null) noteMiss({
+      group: listening ? 'A2 · Listening' : 'A2 · Reading', prompt: task.german + ' · ' + task.question,
+      given: task.options[index], answer: task.options[task.correct], why: task.explanation,
+    });
     setAnswer(index);
     if (index !== task.correct) setNeededHelp(true);
   };
@@ -320,7 +328,7 @@ function Comprehension({
   );
 }
 
-function Respond({
+export function Respond({
   task,
   speaking,
   onFinish,

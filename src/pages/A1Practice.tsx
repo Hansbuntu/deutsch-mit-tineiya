@@ -9,6 +9,7 @@ import { casePractice, dialogues, freshListening, modalPractice, sentenceBuilds,
 import { connectorPractice, connectorResponse, messageTasks, practicalReading } from '../data/extendedPractice';
 import { matchesModelAnswer } from '../lib/practice';
 import { useProgress } from '../lib/progress';
+import { shuffle } from '../lib/text';
 import { speechRecognitionSupported, startListening, type ListenSession } from '../lib/voice';
 import { RetellPractice } from './RetellPractice';
 import './A2Path.css';
@@ -99,12 +100,18 @@ function ChoiceTask({ item, next, audio, transcript, onAnswer, optionsInEnglish 
   item: PracticeChoice; next: () => void; audio?: ReactNode; transcript?: string; onAnswer?: () => void; optionsInEnglish?: boolean;
 }) {
   const [selected, setSelected] = useState<number | null>(null);
+  const { noteMiss } = useProgress();
   const [wrong, setWrong] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const correct = selected === item.correct;
 
   const check = (index: number) => {
-    if (!attempted) onAnswer?.();
+    if (!attempted) {
+      onAnswer?.();
+      if (index !== item.correct) noteMiss({ group: audio ? 'Listening' : optionsInEnglish ? 'Reading' : 'Grammar',
+        prompt: [transcript ?? item.german, item.prompt].filter(Boolean).join(' · '),
+        given: item.options[index], answer: item.options[item.correct], why: item.reason });
+    }
     setAttempted(true);
     setSelected(index);
     setWrong(index !== item.correct);
@@ -194,19 +201,27 @@ function SentenceTask({ item, next }: { item: typeof sentenceBuilds[number]; nex
 
 function ConversationPractice() {
   const [index, setIndex] = useState(0);
-  const [step, setStep] = useState('start');
-  const dialogue = dialogues[index];
-  const turn = dialogue.turns[step];
   return (
     <section className="surface a2-task">
       <div className="a2-input">
         <label htmlFor="practice-conversation">Situation</label>
         <select id="practice-conversation" className="field-input" value={index} onChange={(event) => {
-          setIndex(Number(event.target.value)); setStep('start');
+          setIndex(Number(event.target.value));
         }}>
           {dialogues.map(({ title }, i) => <option value={i} key={title}>{title}</option>)}
         </select>
       </div>
+      <Conversation key={index} index={index} />
+    </section>
+  );
+}
+
+export function Conversation({ index, next }: { index: number; next?: () => void }) {
+  const [step, setStep] = useState('start');
+  const dialogue = dialogues[index];
+  const turn = dialogue.turns[step];
+  return (
+    <>
       <p className="a2-context">{dialogue.goal}</p>
       {turn.replies ? (
         <ConversationTurn key={`${index}-${step}`} turn={turn} onAdvance={setStep} />
@@ -216,20 +231,20 @@ function ConversationPractice() {
           <div className="a2-message a1-practice-audio-line"><span lang="de">{turn.de}</span><SoundButton text={turn.de} label={turn.de} /></div>
           <p className="a2-note a2-context">{turn.en}</p>
           <div className="a2-actions">
-            <button type="button" className="btn btn-primary" onClick={() => setStep('start')}>Try this conversation again</button>
+            <button type="button" className="btn btn-primary" onClick={next ?? (() => setStep('start'))}>{next ? 'Continue' : 'Try this conversation again'}</button>
           </div>
         </>
       )}
-    </section>
+    </>
   );
 }
 
 function ConversationTurn({ turn, onAdvance }: { turn: Dialogue['turns'][string]; onAdvance: (next: string) => void }) {
-  const { logActivity } = useProgress();
+  const { logActivity, noteMiss } = useProgress();
   const [feedback, setFeedback] = useState('');
   const [mic, setMic] = useState<'idle' | 'listening' | 'checking'>('idle');
   const session = useRef<ListenSession | null>(null);
-  const replies = turn.replies ?? [];
+  const [replies] = useState(() => shuffle(turn.replies ?? []));
 
   useEffect(() => () => {
     const current = session.current;
@@ -239,7 +254,12 @@ function ConversationTurn({ turn, onAdvance }: { turn: Dialogue['turns'][string]
 
   const choose = (reply: typeof replies[number]) => {
     if (reply.next) onAdvance(reply.next);
-    else setFeedback(reply.hint ?? 'Try a different reply.');
+    else {
+      const hint = reply.hint ?? 'Try a different reply.';
+      if (!feedback) noteMiss({ group: 'Conversation', prompt: turn.de, given: reply.de,
+        answer: turn.replies!.find(r => r.next)!.de, why: hint });
+      setFeedback(hint);
+    }
   };
 
   const useMic = async () => {

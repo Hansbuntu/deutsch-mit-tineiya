@@ -3831,6 +3831,32 @@ textarea {
   margin-top: 0;
 }
 
+.daily-lesson .pick-title { margin: 12px 0 16px; }
+.daily-length {
+  display: flex;
+  gap: 4px;
+  background: var(--sage-tint);
+  border-radius: var(--r-md);
+  padding: 4px;
+}
+.daily-length button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+.daily-length button[aria-pressed=true] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-sm);
+}
+.daily-lesson .pick-actions .btn { width: 100%; }
+.home-choices .left-off-row + .left-off-row { border-top: 1px solid var(--line); border-radius: 0; }
+
 .home-study-links .btn {
   min-height: 44px;
   background: var(--surface);

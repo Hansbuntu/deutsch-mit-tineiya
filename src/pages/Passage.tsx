@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Icon } from '../components/Icon';
+import { InteractiveReader } from '../components/InteractiveReader';
 import { passageForTopic } from '../data/passages';
 import { topicById } from '../data/topics';
 import { cardsForTopic } from '../data/cards';
@@ -61,12 +62,10 @@ export function PassagePage() {
         </div>
       </header>
 
-      <div className="surface reader-body corner-mark rise-2" lang="de">
-        {passage.paragraphs.map((paragraph, i) => (
-          <p key={i} className="reader-p">
-            {paragraph}
-          </p>
-        ))}
+      <InteractiveReader key={topicId} topicId={topicId} paragraphs={passage.paragraphs} />
+      <div className="home-study-links">
+        <Link to={'/practice/dictation?script=' + topicId} className="btn btn-ghost"><Icon name="volume" /> Dictate this script</Link>
+        <Link to="/practice/read" className="btn btn-ghost">More reading</Link>
       </div>
 
       <div className="reader-cta rise-3">

@@ -1,3 +1,5 @@
+import { roleplays } from './roleplays';
+
 export const sentenceBuilds = [
   {
     cue: 'Say “Today I get up early.” Start with Heute.',
@@ -126,6 +128,7 @@ export const dialogues: Dialogue[] = [
       done: { de: 'Ja, natürlich. Bitte halten Sie die Karte hier dran.', en: 'Yes, of course. Please hold your card here.' },
     },
   },
+  ...roleplays,
 ];
 
 export const casePractice: PracticeChoice[] = [

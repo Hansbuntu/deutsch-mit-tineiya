@@ -5,8 +5,12 @@ import { A2_STEPS, FIRST_A2_LESSON, type A2LessonId, type A2Progress, type A2Ski
 import { EMPTY_GRAMMAR_PROGRESS, GRAMMAR_REVIEW_DAYS, recordGrammarAttempt, type GrammarAttempt, type GrammarProgress } from './grammarLab';
 import { gradeCard, practiseCard, practisedOn, seeCard, type AnswerContext, type CardProgress } from './cardProgress';
 import { A1_CHECKPOINTS, A1_UNITS, type A1UnitId } from '../data/a1Course';
-import { a1NextCheckpoint, a1NextUnit, EMPTY_A1_PROGRESS, isA1Correct, scoreA1Checkpoint, type A1Progress } from './a1Course';
-import { recordSkillCheck, type SkillCheckLevel, type SkillCheckRun, type SkillCheckStep } from '../data/skillCheck';
+import { a1AnswerLabel, a1CorrectLabel, a1NextCheckpoint, a1NextUnit, EMPTY_A1_PROGRESS, isA1Correct, scoreA1Checkpoint, type A1Progress } from './a1Course';
+import { checkSet, recordSkillCheck, skillCheckLabels, type SkillCheckLevel, type SkillCheckRun, type SkillCheckStep } from '../data/skillCheck';
+import type { PatternId } from '../data/patterns';
+import { duePatterns, finishPattern, type PatternProgress } from './patternProgress';
+import { emptyTutor, recordMiss, stageFor, type Tutor, type Miss } from './tutor';
+import { articleReviews, guidedArticles, typedArticles, guidedWhich, typedWhich, whichReviews, grammarSkills } from '../data/grammarLab';
 
 export type { CardProgress } from './cardProgress';
 
@@ -41,6 +45,8 @@ interface ProgressState {
   a1?: A1Progress;
   a2?: A2Progress;
   grammar?: GrammarProgress;
+  patterns?: PatternProgress;
+  tutor?: Tutor;
   skillChecks?: Partial<Record<SkillCheckLevel, SkillCheckRun>>;
 }
 
@@ -96,6 +102,9 @@ function loadState(): ProgressState {
 }
 
 interface ProgressContextValue {
+  tutor: Tutor;
+  updateTutor: (update: (current: Tutor) => Tutor) => void;
+  noteMiss: (miss: Miss) => void;
   dateISO: string;
   daysActive: number;
   totalCardsSeen: number;
@@ -123,13 +132,16 @@ interface ProgressContextValue {
   saveA1Answer: (index: number, answer: string) => void;
   submitA1Checkpoint: () => void;
   skillChecks: Partial<Record<SkillCheckLevel, SkillCheckRun>>;
-  saveSkillCheckStep: (level: SkillCheckLevel, step: SkillCheckStep, result: boolean[]) => void;
+  saveSkillCheckStep: (level: SkillCheckLevel, step: SkillCheckStep, result: boolean[], choices?: number[]) => void;
   restartSkillCheck: (level: SkillCheckLevel) => void;
   a2Progress: A2Progress;
   openA2Step: (lesson: A2LessonId, skill: A2Skill) => void;
   savePlanningTurn: (result: A2StepResult) => void;
   completeA2Step: (lesson: A2LessonId, index: number, result: A2StepResult) => void;
   grammarProgress: GrammarProgress;
+  patterns: PatternProgress;
+  patternQueue: PatternId[];
+  completePattern: (id: PatternId, unaided: boolean) => void;
   saveGrammarAttempt: (attempt: Omit<GrammarAttempt, 'dateISO'>) => void;
   /** Put a card's record back exactly as it was (undefined = never studied) — for undo. */
   restoreRecord: (cardId: string, record: CardProgress | undefined) => void;
@@ -193,6 +205,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
     return {
       dateISO: today,
+      tutor: state.tutor ?? emptyTutor,
+      updateTutor: (update) => setState(s => ({ ...s, tutor: update(s.tutor ?? emptyTutor) })),
+      noteMiss: (miss) => setState(s => ({ ...s, tutor: recordMiss(s.tutor ?? emptyTutor, miss, today) })),
       daysActive: state.activeDates.length,
       totalCardsSeen: records.length,
       totalCardsReviewed: reviewedIds.size,
@@ -213,17 +228,37 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       activity: state.activity ?? {},
       a1Progress: state.a1 ?? EMPTY_A1_PROGRESS,
       skillChecks: state.skillChecks ?? {},
-      saveSkillCheckStep: (level, step, result) =>
+      saveSkillCheckStep: (level, step, result, choices) =>
         setState((s) => {
           if (level === 'a2' && !s.a1?.passedISO) return s;
           const previous = s.skillChecks?.[level];
           const saved = recordSkillCheck(previous, level, step, result, todayISO());
-          return saved === previous ? s : { ...s, skillChecks: { ...s.skillChecks, [level]: saved } };
+          if (!saved || saved === previous) return s;
+          const run = choices ? { ...saved, choices: { ...saved.choices, [step]: choices } } : saved;
+          let tutor = s.tutor ?? emptyTutor;
+          // Keep solutions out of the notebook until the entire assessment is submitted.
+          if (run.finishedISO) {
+            const set = checkSet(level,run);
+            for (const part of ['listen','read','grammar','vocabulary'] as const) {
+              const task = set[part];
+              task.questions.forEach((q,i) => {
+                const selected = run.choices?.[part]?.[i];
+                if (selected === undefined || !q.options[selected] || selected === q.correct) return;
+                tutor = recordMiss(tutor, { group: level.toUpperCase() + ' · ' + skillCheckLabels[part],
+                  prompt: [task.german, q.prompt].filter(Boolean).join(' · '), given: q.options[selected],
+                  answer: q.options[q.correct], why: q.feedback }, today);
+              });
+            }
+          }
+          return { ...s, tutor, skillChecks: { ...s.skillChecks, [level]: run } };
         }),
-      restartSkillCheck: (level) =>
-        setState((s) => s.skillChecks?.[level]?.finishedISO ? {
-          ...s, skillChecks: { ...s.skillChecks, [level]: undefined },
-        } : s),
+      restartSkillCheck: (level) => setState(s => {
+        const run = s.skillChecks?.[level];
+        if (!run?.finishedISO) return s;
+        return { ...s, skillChecks: { ...s.skillChecks, [level]: {
+          version: run.version ? 0 : 1, results: {}, previous: { results: run.results, finishedISO: run.finishedISO },
+        } } };
+      }),
       completeA1Question: (unit, index, answer) =>
         setState((s) => {
           const a1 = s.a1 ?? EMPTY_A1_PROGRESS;
@@ -261,18 +296,37 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           const attempt = a1?.checkpoint;
           const result = attempt && scoreA1Checkpoint(attempt);
           if (!a1 || !attempt || !result) return s;
+          const tutor = result.missed.reduce((current, { question, answer }) => recordMiss(current, {
+            group: 'A1 checkpoint', stage: stageFor(question.unit),
+            prompt: (question.kind !== 'write' && question.context ? question.context + ' · ' : '') + question.prompt,
+            given: a1AnswerLabel(question, answer), answer: a1CorrectLabel(question), why: question.feedback,
+          }, today), s.tutor ?? emptyTutor);
           return {
             ...s,
+            tutor,
             a1: { ...a1, checkpoint: undefined, lastAttempt: attempt, passedISO: result.passed ? todayISO() : undefined },
           };
         }),
       a2Progress: state.a2 ?? {},
       grammarProgress: state.grammar ?? EMPTY_GRAMMAR_PROGRESS,
+      patterns: state.patterns ?? {},
+      patternQueue: duePatterns(state.patterns ?? {}, today, !!state.a1?.passedISO),
+      completePattern: (id, unaided) => setState((s) => {
+        const record = finishPattern(s.patterns?.[id], todayISO(), unaided);
+        return { ...s, patterns: { ...s.patterns, [id]: record } };
+      }),
       saveGrammarAttempt: (attempt) => {
         const dateISO = todayISO();
         const nextReview = addDaysISO(GRAMMAR_REVIEW_DAYS);
+        const item = !attempt.correct && attempt.firstTry && [...guidedArticles, ...typedArticles, ...articleReviews,
+          ...guidedWhich, ...typedWhich, ...whichReviews].find(q => q.id === attempt.exerciseId);
         setState((s) => ({
           ...s,
+          tutor: item ? recordMiss(s.tutor ?? emptyTutor, {
+            group: 'Grammar · ' + grammarSkills[attempt.skill].name,
+            prompt: [item.before, '___', item.after].join(' ').trim(),
+            given: attempt.answer, answer: grammarSkills[attempt.skill].form, why: item.explanation,
+          }, dateISO) : s.tutor,
           grammar: recordGrammarAttempt(s.grammar ?? EMPTY_GRAMMAR_PROGRESS, { ...attempt, dateISO }, nextReview),
         }));
       },

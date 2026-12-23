@@ -3,6 +3,43 @@
   margin-inline: auto;
 }
 
+.lab-more { margin-top: 20px; }
+.lab-tools .eyebrow { margin-bottom: 12px; }
+.lab-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 18px;
+}
+.lab-fields label {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 180px;
+  min-width: 0;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.lab-fields select { min-width: 0; }
+.lab-sentence, .lab-forms > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.lab-forms span { width: 32%; color: var(--ink-2); }
+.lab-forms strong, .lab-sentence p, .lab-tools h2 {
+  font: 500 clamp(1.35rem, 4.2vw, 1.8rem)/1.35 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.lab-forms strong { flex: 1; font-size: 1.2rem; }
+.lab-forms > div { padding-block: 5px; }
+.lab-tools .sound-btn { flex-shrink: 0; }
+.lab-tools .grammar-choice { padding-inline: 16px; font-size: 1.1rem; }
+.lab-sentence span { color: var(--ink-2); }
+.lab-tools .grammar-rule { margin-block: 16px; }
+
 .grammar-header {
   display: grid;
   justify-items: start;

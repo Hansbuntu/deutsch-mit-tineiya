@@ -12,6 +12,7 @@ import { useProgress, type CardProgress } from '../lib/progress';
 import { REVIEW_BATCH, relativeDay, reviewItemFor, type ReviewItem } from '../lib/review';
 import { shouldIgnoreShortcut } from '../lib/keys';
 import { HeroBackdrop } from '../components/HeroBackdrop';
+import { dueStages } from '../lib/tutor';
 
 type Mode = 'flip' | 'type';
 
@@ -120,7 +121,9 @@ function ReviewFlipCard({
 }
 
 export function Review() {
-  const { reviewQueue, nextReview, markAnswer, recordFor, logActivity, restoreRecord } = useProgress();
+  const { tutor, dateISO, a1Progress, reviewQueue, patternQueue, nextReview, markAnswer, recordFor, logActivity, restoreRecord } = useProgress();
+  const due = dueStages(tutor, dateISO, !!a1Progress.passedISO);
+  const extra = due.length + tutor.mistakes.filter(m => m.next <= dateISO).length;
   const [mode, setMode] = useState<Mode>(savedMode);
   // The round is a snapshot: grading changes the live queue, but the round in progress shouldn't shift under you.
   const [batch, setBatch] = useState<string[]>(() => reviewQueue.slice(0, REVIEW_BATCH));
@@ -225,12 +228,19 @@ export function Review() {
       <h1 className="title-xl">
         {firstPassCount > 0
           ? `${firstPassCount} ${firstPassCount === 1 ? 'card' : 'cards'} to review`
-        : reviewQueue.length > 0 ? 'Cards ready to review' : 'Nothing to review right now'}
+        : reviewQueue.length > 0 ? 'Cards ready to review' : patternQueue.length ? 'Sentence review' : extra ? 'Ready to revisit' : 'Nothing to review right now'}
       </h1>
       <p className="lede" style={{ textAlign: 'center' }}>
-        Words you missed come back first. Get one right and it returns later — tomorrow, then in three days, then a week
-        — so it sticks.
+        {patternQueue.length ? 'Try a new situation using a sentence pattern you studied earlier.' :
+          'Words you missed come back first. Get one right and it returns later — tomorrow, then in three days, then a week — so it sticks.'}
       </p>
+      {patternQueue.length > 0 && <Link to={`/patterns/${patternQueue[0]}?from=review`} className="btn btn-primary">
+        Review sentence patterns ({patternQueue.length}) <Icon name="arrow-right" />
+      </Link>}
+      <div className="home-study-links">
+        <Link to="/learn/mistakes" className="btn btn-ghost">Mistake notebook ({tutor.mistakes.length})</Link>
+        {!!due.length && <Link className="btn btn-ghost" to={'/learn/' + due[0]}>Review a topic ({due.length})</Link>}
+      </div>
     </header>
   );
 
@@ -249,7 +259,7 @@ export function Review() {
           <div className="done-icon">
             <Icon name="check" />
           </div>
-          <h2 className="title-lg">All caught up</h2>
+          <h2 className="title-lg">{patternQueue.length || extra ? 'No vocabulary cards due' : 'All caught up'}</h2>
           <p>
             {nextReview
               ? `Next review: ${relativeDay(nextReview.dateISO)} — ${nextReview.count} ${nextReview.count === 1 ? 'card' : 'cards'}.`

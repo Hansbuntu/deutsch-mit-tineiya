@@ -4,8 +4,8 @@ import { Icon, type UiIconName } from './Icon';
 const STEPS: { icon: UiIconName; title: string; text: string }[] = [
   {
     icon: 'sparkles',
-    title: 'Today’s pick',
-    text: 'Follow your A1 path on Home. After the checkpoint unlocks A2, Today’s Pick suggests a next activity.',
+    title: 'Today’s lesson',
+    text: 'Choose 5, 15 or 30 minutes. Start learning guides you through practice and saves each step. Your learning map shows what to revisit.',
   },
   {
     icon: 'cards',

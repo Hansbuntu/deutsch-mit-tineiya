@@ -10,6 +10,7 @@ import {
   a1AnswerLabel, a1CompletedCount, a1CorrectLabel, a1NextUnit, a1UnitDone, isA1Correct, scoreA1Checkpoint,
 } from '../lib/a1Course';
 import { useProgress } from '../lib/progress';
+import { stageFor } from '../lib/tutor';
 import './A2Path.css';
 import './A1Path.css';
 
@@ -60,8 +61,10 @@ function Overview() {
             </Link>
           )}
           <Link to="/a1/essentials" className="btn btn-ghost"><Icon name="library" /> German essentials</Link>
+          <Link to="/patterns" className="btn btn-ghost"><Icon name="book-open" /> Sentence patterns</Link>
           <Link to="/a1/practice/listen" className="btn btn-ghost"><Icon name="volume" /> Everyday practice</Link>
-          <Link to="/a1/skills-check" className="btn btn-ghost"><Icon name="target" /> Four-skill check</Link>
+          <Link to="/a1/skills-check" className="btn btn-ghost"><Icon name="target" /> Skills check</Link>
+          <Link to="/learn/map" className="btn btn-ghost">Learning map</Link>
         </div>
       </section>
       <section className="a2-group" aria-labelledby="a1-unit-title">
@@ -109,7 +112,7 @@ function Lesson({ id }: { id: A1UnitId }) {
       {practising ? (
         question ? (
           <>
-            <Question key={index} question={question} index={index} count={unit.questions.length}
+            <Question key={index} unit={id} question={question} index={index} count={unit.questions.length}
               onCorrect={(answer) => completeA1Question(id, index, answer)}
               onNext={() => setIndex(index + 1)} />
             <button className="btn btn-ghost a1-lesson-back" type="button" onClick={() => setPractising(false)}>Review the phrases</button>
@@ -142,6 +145,7 @@ function Lesson({ id }: { id: A1UnitId }) {
             <button type="button" className="btn btn-primary" onClick={() => setPractising(true)}>
               {index > 0 ? 'Resume practice' : 'Start practice'} <Icon name="arrow-right" />
             </button>
+            <Link to={`/patterns/${id}?from=lesson`} className="btn btn-ghost"><Icon name="book-open" /> Explore the pattern</Link>
             {id === 'numbers-time' && <Link to="/a1/essentials?topic=time" className="btn btn-ghost">Telling the time <Icon name="arrow-right" /></Link>}
             {id === 'daily-life' && <Link to="/a1/practice/build" className="btn btn-ghost">Build sentences <Icon name="arrow-right" /></Link>}
             {id === 'messages' && <Link to="/a1/practice/listen" className="btn btn-ghost">Practise appointments <Icon name="arrow-right" /></Link>}
@@ -155,13 +159,16 @@ function Lesson({ id }: { id: A1UnitId }) {
 }
 
 type QuestionProps = {
+  unit?: A1UnitId; guided?: boolean;
   question: A1Question; index: number; count: number;
 } & (
   | { onAnswer: (value: string) => void; onCorrect?: never; onNext?: never }
   | { onAnswer?: never; onCorrect: (value: string) => void; onNext: () => void }
 );
 
-function Question({ question, index, count, onAnswer, onCorrect, onNext }: QuestionProps) {
+export function Question({ question, index, count, onAnswer, onCorrect, onNext, unit, guided }: QuestionProps) {
+  const { noteMiss } = useProgress();
+  const tried = useRef(false);
   const [answer, setAnswer] = useState('');
   const [played, setPlayed] = useState(false);
   const [checked, setChecked] = useState(false);
@@ -182,6 +189,12 @@ function Question({ question, index, count, onAnswer, onCorrect, onNext }: Quest
     }
     setChecked(true);
     if (isA1Correct(question, answer)) onCorrect(answer);
+    else if (!tried.current && unit) {
+      tried.current = true;
+      noteMiss({ group: 'A1 · ' + A1_SKILL_LABELS[question.kind], stage: stageFor(unit),
+        prompt: (question.kind !== 'write' && question.context ? question.context + ' · ' : '') + question.prompt,
+        given: a1AnswerLabel(question, answer), answer: a1CorrectLabel(question), why: question.feedback });
+    }
   };
 
   return (
@@ -231,7 +244,7 @@ function Question({ question, index, count, onAnswer, onCorrect, onNext }: Quest
             </button>
           ) : correct ? (
             <button className="btn btn-primary" type="button" onClick={onNext}>
-              {index === count - 1 ? 'Finish lesson' : 'Next exercise'} <Icon name="arrow-right" />
+              {guided ? 'Continue' : index === count - 1 ? 'Finish lesson' : 'Next exercise'} <Icon name="arrow-right" />
             </button>
           ) : (
             <button className="btn btn-primary" type="button" onClick={() => { setChecked(false); setAnswer(''); heading.current?.focus(); }}>Try this again</button>
@@ -306,7 +319,7 @@ export function A1Checkpoint() {
           <div className="a2-actions">
             {result.passed ? <Link className="btn btn-primary" to="/a2">Start the A2 path <Icon name="arrow-right" /></Link> :
               <button type="button" className="btn btn-primary" onClick={beginA1Checkpoint}>Try another version <Icon name="arrow-right" /></button>}
-            <Link className="btn btn-ghost" to="/a1/skills-check">Four-skill practice check</Link>
+            <Link className="btn btn-ghost" to="/a1/skills-check">Skills check</Link>
           </div>
         </section>
       ) : (

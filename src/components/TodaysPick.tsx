@@ -25,35 +25,13 @@ export function TodaysPick({ ranked: latest, todayISO, path }: {
   if (!selected) return null;
 
   return (
-    <article className="pick-card" aria-labelledby="todays-pick-title">
-      <div className="pick-head">
-        <span className="pick-label">
-          <Icon name="sparkles" />
-          {path?.label ?? 'Today’s Pick'}
-        </span>
-        <span className="pick-time">about {selected.minutes} min</span>
-      </div>
-
-      <div className="pick-main">
-        <span className="pick-icon" aria-hidden="true">
-          <Icon name={selected.icon} />
-        </span>
-        <h2 className="pick-title" id="todays-pick-title">
-          {selected.title}
-        </h2>
-      </div>
-
-      <p className="pick-reason">
-        <Icon name="lightbulb" />
+    <Link to={selected.to} className="left-off-row">
+      <span className="left-off-icon"><Icon name={selected.icon} /></span>
+      <span className="left-off-copy">
+        <strong>{path?.label ?? 'Today’s pick'} · {selected.title}</strong>
         <span>{selected.reason}</span>
-      </p>
-
-      <div className="pick-actions">
-        <Link to={selected.to} className="btn btn-primary">
-          {selected.action}
-          <Icon name="arrow-right" />
-        </Link>
-      </div>
-    </article>
+      </span>
+      <Icon name="chevron-right" />
+    </Link>
   );
 }

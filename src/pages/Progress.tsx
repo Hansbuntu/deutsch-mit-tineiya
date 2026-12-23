@@ -30,6 +30,9 @@ export function Progress() {
     a2Progress,
     skillChecks,
     grammarProgress,
+    patterns,
+    tutor,
+    patternQueue,
     reviewQueue,
     nextReview,
   } = useProgress();
@@ -96,6 +99,16 @@ export function Progress() {
         </div>
       </div>
 
+      <section className="section" aria-labelledby="map-title">
+        <header className="section-head"><h2 className="section-title" id="map-title">Learning map</h2></header>
+        <Link to={a1Progress.passedISO ? '/learn/map?level=a2' : '/learn/map'} className="surface left-off-row">
+          <span className="left-off-icon"><Icon name="target" /></span>
+          <span className="left-off-copy"><strong>{Object.keys(tutor.skills).length} topics practised</strong>
+            <span>{Object.values(tutor.skills).filter(item => item && item.recalls >= 2).length} confident · {tutor.mistakes.length} to revisit</span></span>
+          <Icon name="arrow-right" />
+        </Link>
+      </section>
+
       <section className="section" aria-labelledby="a1-progress-title">
         <header className="section-head">
           <h2 className="section-title" id="a1-progress-title">A1 path</h2>
@@ -111,15 +124,31 @@ export function Progress() {
         </Link>
         <div className="home-study-links">
           <Link to="/a1/skills-check" className="btn btn-ghost">
-            <Icon name="target" /> {skillChecks.a1?.finishedISO ? 'A1 check results' : skillChecks.a1 ? 'Resume A1 check' : 'A1 four-skill check'}
+            <Icon name="target" /> {skillChecks.a1?.finishedISO ? 'A1 check results' : skillChecks.a1 ? 'Resume A1 check' : 'A1 skills check'}
           </Link>
           {a1Progress.passedISO && (
             <Link to="/a2/skills-check" className="btn btn-ghost">
-              <Icon name="target" /> {skillChecks.a2?.finishedISO ? 'A2 check results' : skillChecks.a2 ? 'Resume A2 check' : 'A2 four-skill check'}
+              <Icon name="target" /> {skillChecks.a2?.finishedISO ? 'A2 check results' : skillChecks.a2 ? 'Resume A2 check' : 'A2 skills check'}
             </Link>
           )}
         </div>
       </section>
+
+      {Object.keys(patterns).length > 0 && (
+        <section className="section" aria-labelledby="pattern-progress-title">
+          <header className="section-head">
+            <h2 className="section-title" id="pattern-progress-title">Sentence patterns</h2>
+          </header>
+          <Link to="/patterns" className="surface left-off-row">
+            <span className="left-off-icon"><Icon name="book-open" /></span>
+            <span className="left-off-copy">
+              <strong>{Object.keys(patterns).length} practised · {patternQueue.length} ready to review</strong>
+              <span>{Object.values(patterns).filter(score => score && score.stage > 0).length} recalled without help in the latest review</span>
+            </span>
+            <Icon name="arrow-right" />
+          </Link>
+        </section>
+      )}
 
       {(reviewQueue.length > 0 || nextReview) && (
         <section className="section" aria-labelledby="review-progress-title">
